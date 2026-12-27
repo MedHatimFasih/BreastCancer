@@ -9,58 +9,64 @@ Projet de machine learning : prédire si une tumeur est **bénigne (0)** ou **ma
 ## Structure
 
 ```text
-├── EDAFF.ipynb            analyse exploratoire + Decision Tree, Random Forest, Naive Bayes
-├── Modelisation.ipynb     régression logistique, KNN, XGBoost et choix du modèle
-├── modele_final.joblib    modèle retenu : régression logistique
-├── project/               dataset WDBC, données train/test, première version de l'EDA
-├── requirements.txt       bibliothèques Python
-└── app/                   application web
-    ├── app.py             serveur Flask
-    ├── test_app.py        tests
-    ├── templates/         page HTML
-    └── static/            design (CSS), puis JavaScript
+├── data/
+│   ├── raw/                    dataset WDBC d'origine, à ne jamais modifier
+│   └── processed/              données train/test créées par 01_eda.ipynb
+├── notebooks/
+│   ├── 01_eda.ipynb            analyse, préparation, Decision Tree, Random Forest, Naive Bayes
+│   ├── 02_modelisation.ipynb   régression logistique, KNN, XGBoost et choix du modèle
+│   └── archive/                première version de l'EDA
+├── models/
+│   └── modele_final.joblib     modèle retenu : régression logistique
+├── app/                        application web Flask
+│   ├── __init__.py             création de l'application
+│   ├── routes.py               adresses (URL)
+│   ├── templates/              pages HTML
+│   └── static/                 CSS et JavaScript
+├── tests/                      tests automatiques
+└── requirements.txt            bibliothèques Python
 ```
 
-Les fichiers `.xls` de `project/` sont en réalité des CSV : les lire avec `pd.read_csv`.
-`Modelisation.ipynb` les cherche dans son propre dossier : les copier à côté de lui avant de le lancer.
-
-## Architecture de l'application
+## Flux du projet
 
 ```text
-Navigateur (HTML, CSS, JavaScript)
-      │  30 mesures (JSON ou CSV)
-      ▼
-Serveur Flask : vérifie les données
-      ▼
-modele_final.joblib : calcule la probabilité
-      ▼
-Navigateur : affiche le résultat
+data/raw ──> 01_eda ──> data/processed ──> 02_modelisation ──> models ──> app
 ```
+
+Dans l'application :
+
+```text
+Navigateur ──30 mesures──> routes.py ──> modèle ──probabilité──> Navigateur
+```
+
+## Installation
+
+Avec Python 3.13, dans PowerShell, depuis la racine du projet :
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+| Action | Commande |
+|---|---|
+| Lancer l'application | `.venv\Scripts\python -m flask --app app run` puis ouvrir http://127.0.0.1:5000 |
+| Lancer les tests | `.venv\Scripts\python -m unittest discover tests` |
+| Ouvrir les notebooks | `.venv\Scripts\python -m notebook notebooks` |
+
+Relancer `02_modelisation.ipynb` remplace `models/modele_final.joblib` : lancer ensuite les tests.
 
 ## Avancement
 
 - [x] Analyse exploratoire
 - [x] Modélisation
-- [x] Squelette de l'application
-- [ ] Calcul des scores et statistiques (`prepare.py`)
-- [ ] Routes de prédiction
-- [ ] Design final
-- [ ] Interactions et graphiques
+- [x] Architecture du projet
+- [ ] Scores et statistiques pour l'application
+- [ ] Prédiction (`app/prediction.py`)
+- [ ] Design, interactions et graphiques
 
-## Lancer l'application
+## Travailler en équipe
 
-Avec Python 3.13, dans PowerShell :
-
-```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python app/app.py
-```
-
-Puis ouvrir http://127.0.0.1:5000
-
-Tests :
-
-```powershell
-.venv\Scripts\python app/test_app.py
-```
+1. `git pull` avant de commencer.
+2. Une branche par tâche : `git switch -c ma-tache`.
+3. Lancer les tests, puis `git push -u origin ma-tache` et ouvrir une pull request.

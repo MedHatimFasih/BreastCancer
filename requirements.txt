@@ -2,11 +2,11 @@
 Flask==2.3.3
 joblib==1.5.3
 pandas==2.3.3
-# Même version que celle qui a créé modele_final.joblib
+# Même version que celle qui a créé models/modele_final.joblib
 scikit-learn==1.9.0
-xgboost==3.2.0
 
 # Notebooks
-matplotlib
-seaborn
-notebook
+matplotlib==3.10.9
+seaborn==0.13.2
+xgboost==3.2.0
+notebook==7.6.5

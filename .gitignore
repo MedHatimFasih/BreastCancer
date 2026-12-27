@@ -4,6 +4,7 @@ __pycache__/
 .ipynb_checkpoints/
 .claude/
 
-# Dossiers recréés par les notebooks
+# Fichiers recréés par les notebooks
 figures_eda/
 data_prepared/
+data/processed/preprocessing_artifacts.joblib
