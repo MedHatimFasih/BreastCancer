@@ -23,6 +23,7 @@ Projet de machine learning : prédire si une tumeur est **bénigne (0)** ou **ma
 ├── app/                        application web Flask
 │   ├── __init__.py             création de l'application
 │   ├── routes.py               adresses (URL)
+│   ├── prediction.py           vérification des mesures et appel du modèle
 │   ├── templates/              pages HTML
 │   └── static/                 CSS et JavaScript
 ├── tests/                      tests automatiques
@@ -38,7 +39,7 @@ data/raw ──> 01_eda ──> data/processed ──> 02_modelisation ──> m
 Dans l'application :
 
 ```text
-Navigateur ──30 mesures──> routes.py ──> modèle ──probabilité──> Navigateur
+Navigateur ──30 mesures──> routes.py ──> prediction.py ──> modèle ──probabilité──> Navigateur
 ```
 
 ## Installation
@@ -64,7 +65,7 @@ Relancer `02_modelisation.ipynb` remplace `models/modele_final.joblib` : lancer 
 - [x] Modélisation
 - [x] Comparaison des 6 modèles
 - [x] Architecture du projet
-- [ ] Prédiction (`app/prediction.py`)
+- [x] Prédiction (`app/prediction.py`)
 - [ ] Design, interactions et graphiques
 
 ## Travailler en équipe
