@@ -4,7 +4,10 @@ const $ = (selecteur, parent = document) => parent.querySelector(selecteur);
 const $$ = (selecteur, parent = document) => [...parent.querySelectorAll(selecteur)];
 
 const nombre = (valeur, options) => valeur.toLocaleString("fr-FR", options);
-const mesure = (valeur) => nombre(valeur, { minimumSignificantDigits: 3, maximumSignificantDigits: 3 });
+// 3 chiffres significatifs, sans jamais arrondir la partie entière : 14,4 mais 1 442
+const mesure = (valeur) => nombre(valeur, {
+  minimumSignificantDigits: 3, maximumSignificantDigits: 3, maximumFractionDigits: 0, roundingPriority: "morePrecision",
+});
 const effet = (valeur) => nombre(valeur, { signDisplay: "always", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const GROUPES = {

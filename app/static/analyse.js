@@ -58,7 +58,6 @@ function enregistrer() {
   try {
     sessionStorage.removeItem(CLE); // en cas d'échec, ne pas laisser d'anciens cas
     garde = false;
-    if (!cas.length) return true;
     const contenu = { cas, choisi: cas.indexOf(choisi), resume: $("#resume").textContent };
     // Le bouton et le dessin sont recréés à l'affichage
     sessionStorage.setItem(CLE, JSON.stringify(contenu, (cle, v) => (["bouton", "contour"].includes(cle) ? undefined : v)));
@@ -74,14 +73,16 @@ function restaurer() {
 
 function effacer() {
   cas = [];
-  location.reload(); // « pagehide » vide aussi sessionStorage
+  location.reload();
+  sessionStorage.removeItem(CLE);
 }
 
 $("#effacer").addEventListener("click", () => {
   if (confirm("Effacer tous les cas et leurs conclusions ?")) effacer();
 });
 
-addEventListener("pagehide", enregistrer);
+// Une page quittée avant d'avoir retrouvé ses cas ne doit pas effacer ceux qui sont gardés
+addEventListener("pagehide", () => { if (cas.length) enregistrer(); });
 
 // Le bouton Retour peut réafficher une ancienne version de cette page
 addEventListener("pageshow", (evenement) => {
@@ -178,9 +179,9 @@ for (const lien of $$(".navigation a")) {
   lien.addEventListener("click", (e) => { interne = !(e.ctrlKey || e.metaKey || e.shiftKey); });
 }
 addEventListener("beforeunload", (evenement) => {
-  const sansPerte = interne && enregistrer();
+  const resteIci = interne;
   interne = false;
-  if (travailPresent() && !sansPerte) evenement.preventDefault();
+  if (travailPresent() && !(resteIci && enregistrer())) evenement.preventDefault();
 });
 
 /* ---------- Saisie à la main ---------- */

@@ -264,7 +264,7 @@ dialog footer .erreur { margin-right: auto; }
   .mesures { padding: 18px 20px; }
   .mesures header { display: block; }
   .onglets { margin-top: 10px; }
-  .onglets button { flex: 1; padding: 6px 4px; font-size: 13px; }
+  .onglets button { flex: auto; padding: 6px 4px; font-size: 13px; white-space: normal; }
   #lignes { display: block; }
   #lignes li { grid-template-columns: minmax(0, 1fr) 70px 90px; }
   #lignes li:nth-child(5) { border-bottom: 1px solid var(--trait); }
