@@ -2,7 +2,6 @@
 
 let cas = [];
 let choisi;
-const depot = $("#depot");
 const conclusion = $("#conclusion");
 const travailPresent = () => cas.some((c) => c.conclusion.trim() || c.saisi);
 const nouveauCas = (resultat, origine, saisi) => ({
@@ -14,7 +13,24 @@ function choisir(c) {
   marquerChoisi(c);
   afficherFiche(c, { nom: c.nom });
   conclusion.value = c.conclusion;
-  $("#origine").textContent = `${new Date().toLocaleDateString("fr-FR")}, ${c.origine}`;
+
+  const fiable = c.groupe !== "verifier";
+  $("#titre-details").textContent = fiable ? "Ce qui pèse le plus" : "À corriger";
+  $("#details").replaceChildren(...(fiable
+    ? c.influences.map((i) => ligneDetail(i.nom, effet(i.effet), i.effet > 0 ? "Vers malin" : "Vers bénin", i.effet > 0))
+    : c.a_verifier.slice(0, 5).map((m) => ligneDetail(reference[m].nom, mesure(c.mesures[m]),
+      `Valeurs connues : ${mesure(reference[m].min)} à ${mesure(reference[m].max)}`, true))));
+  if (c.a_verifier.length > 5) $("#details").append(creer("li", { className: "note" }, `et ${c.a_verifier.length - 5} autres mesures`));
+  // Un cas mal saisi se corrige : il n'a pas de compte rendu
+  $("#imprimer").hidden = !fiable;
+  $("#corriger").classList.toggle("bouton", !fiable);
+}
+
+const ligneDetail = (nom, valeur, precision, signal) => creer("li", { className: signal ? "malin" : "" },
+  creer("span", {}, nom), creer("b", {}, valeur), creer("span", { className: "note" }, precision));
+
+function signalerImport(texte) {
+  for (const zone of $$(".erreur-import")) zone.textContent = texte;
 }
 
 /** Affiche la liste après un import ou une saisie, puis ouvre un cas. */
@@ -25,6 +41,7 @@ function montrer(liste, premier, resume) {
   $("#aucun").textContent = "";
   afficherListe(cas, ouvrir);
   for (const c of cas) marquerConclu(c);
+  $("#ouverture").hidden = true;
   $("#espace").hidden = false;
   document.body.classList.add("importe");
   choisir(premier);
@@ -34,13 +51,12 @@ const marquerConclu = (c) => c.bouton.classList.toggle("conclu", Boolean(c.concl
 
 function ouvrir(c) {
   choisir(c);
-  // Sur téléphone, la fiche est sous la liste
-  if (matchMedia("(max-width: 60rem)").matches) $("#fiche").scrollIntoView();
+  montrerFiche();
 }
 
 async function importer(fichier) {
   if (travailPresent() && !confirm("Vos conclusions et les cas saisis ou corrigés à la main seront effacés. Importer un autre fichier ?")) return;
-  $("#erreur").textContent = "";
+  signalerImport("");
   try {
     if (fichier.size > 1024 * 1024) throw new Error("Fichier trop grand : 1 Mo maximum.");
     const corps = new FormData();
@@ -54,7 +70,7 @@ async function importer(fichier) {
     montrer(liste, premier, `${fichier.name} : ${liste.length} cas`);
   } catch (erreur) {
     // Les cas déjà affichés restent : seul le nouveau fichier est refusé
-    $("#erreur").textContent = `${fichier.name} : ${erreur.message}`;
+    signalerImport(`${fichier.name} : ${erreur.message}`);
   }
 }
 
@@ -65,11 +81,38 @@ conclusion.addEventListener("input", () => {
 
 $("#imprimer").addEventListener("click", () => print());
 
-// Une zone de texte serait coupée sur le papier : on imprime une copie du texte
+/** Remplit la feuille A4 avec le cas ouvert, juste avant l'impression. */
+function remplirPapier(c) {
+  const ecrire = (id, texte) => { $(`#papier-${id}`).textContent = texte; };
+  const fiable = c.groupe !== "verifier";
+  ecrire("origine", `${c.nom}, ${c.origine}, ${new Date().toLocaleDateString("fr-FR")}`);
+  ecrire("score", afficherScore(c));
+  ecrire("groupe", GROUPES[c.groupe].nom);
+  ecrire("explication", [GROUPES[c.groupe].explication, $("#alerte").textContent].join(" ").trim());
+  $("#papier .resultat").className = `resultat ${c.groupe}`;
+  $("#papier-noyau").setAttribute("d", trace(c.contour));
+
+  const formes = $$("#formes button").map((b) => [b.dataset.forme, b.firstChild.textContent]);
+  $("#papier-mesures").replaceChildren(
+    creer("thead", {}, creer("tr", {}, creer("th", {}, "Mesure"), ...formes.map(([, nom]) => creer("th", {}, nom)))),
+    creer("tbody", {}, ...$$("#lignes li").map((ligne) => creer("tr", {}, creer("th", {}, $("span", ligne).textContent),
+      ...formes.map(([f]) => {
+        const m = `${f}_${ligne.dataset.base}`;
+        const sens = ecart(m, c.mesures[m]);
+        return creer("td", { className: sens ? "hors" : "" }, fleche(sens) + mesure(c.mesures[m]));
+      })))));
+
+  ecrire("titre-details", fiable ? "Ce qui pèse le plus dans le score" : "Mesures à corriger");
+  ecrire("details", fiable
+    ? `${c.influences.map((i) => `${i.nom} ${effet(i.effet)}`).join(" ; ")}. Un signe + va vers malin, un signe - vers bénin.`
+    : resumer(c.a_verifier.map((m) => `${reference[m].nom} : ${mesure(c.mesures[m])}`)));
+  ecrire("conclusion", c.conclusion.trim() || "Aucune conclusion saisie.");
+}
+
 const titre = document.title;
 addEventListener("beforeprint", () => {
   if (!choisi) return;
-  $("#conclusion-papier").textContent = choisi.conclusion.trim() || "Aucune conclusion saisie.";
+  remplirPapier(choisi);
   document.title = `Compte rendu ${choisi.nom}`;
 });
 addEventListener("afterprint", () => { document.title = titre; });
@@ -91,8 +134,9 @@ function ouvrirSaisie(c) {
   // Une nouvelle saisie annulée garde ses valeurs ; une correction ne doit pas s'y mélanger
   if (c || corrige) formulaire.reset();
   corrige = c;
-  $("#titre-saisie").textContent = c ? "Corriger les mesures" : "Saisir un cas";
+  $("#titre-saisie").textContent = c ? "Corriger les mesures" : "Nouveau cas";
   $("#erreur-saisie").textContent = "";
+  for (const champ of $$(".champ input", formulaire)) champ.setAttribute("aria-invalid", Boolean(c?.a_verifier.includes(champ.name)));
   formulaire.elements.cas.readOnly = Boolean(c);
   if (c) {
     formulaire.elements.cas.value = c.cas;
@@ -102,7 +146,7 @@ function ouvrirSaisie(c) {
   if (c) formulaire.elements[c.a_verifier[0] ?? "mean_radius"].focus();
 }
 
-$("#saisir").addEventListener("click", () => ouvrirSaisie());
+for (const bouton of $$(".saisir")) bouton.addEventListener("click", () => ouvrirSaisie());
 $("#corriger").addEventListener("click", () => ouvrirSaisie(choisi));
 $("#annuler").addEventListener("click", () => saisie.close());
 
@@ -126,7 +170,7 @@ formulaire.addEventListener("submit", async (evenement) => {
     if (corrige) nouveau.conclusion = corrige.conclusion;
     const liste = corrige ? cas.map((c) => (c === corrige ? nouveau : c)) : [...cas, nouveau];
     montrer(liste, nouveau, `${liste.length} cas`);
-    $("#erreur").textContent = "";
+    signalerImport("");
     formulaire.reset();
     saisie.close();
   } catch (erreur) {
@@ -141,8 +185,7 @@ formulaire.addEventListener("submit", async (evenement) => {
 $("#recherche").addEventListener("input", (evenement) => {
   const texte = evenement.target.value.trim().toLowerCase();
   for (const c of cas) c.bouton.parentElement.hidden = !c.cas.toLowerCase().includes(texte);
-  for (const section of $$("#groupes section")) section.hidden = !$("li:not([hidden])", section);
-  $("#aucun").textContent = $("#groupes li:not([hidden])") ? "" : "Aucun cas avec ce numéro.";
+  $("#aucun").textContent = $("#liste li:not([hidden])") ? "" : "Aucun cas avec ce numéro.";
 });
 
 /** Prépare une case du CSV. L'apostrophe empêche Excel d'exécuter un texte comme une formule. */
@@ -172,13 +215,32 @@ $("#fichier").addEventListener("change", (evenement) => {
   evenement.target.value = ""; // permet de renvoyer le même fichier après correction
 });
 
+for (const bouton of $$(".importer")) bouton.addEventListener("click", () => $("#fichier").click());
+
+// Un fichier peut être déposé n'importe où dans la page
 for (const type of ["dragover", "dragleave", "drop"]) {
-  depot.addEventListener(type, (evenement) => {
+  document.addEventListener(type, (evenement) => {
     evenement.preventDefault();
-    depot.classList.toggle("survol", type === "dragover");
+    document.body.classList.toggle("survol", type === "dragover");
   });
 }
-depot.addEventListener("drop", (evenement) => {
+document.addEventListener("drop", (evenement) => {
   const [fichier] = evenement.dataTransfer.files;
-  if (fichier) importer(fichier);
+  if (fichier && !saisie.open) importer(fichier);
 });
+
+/* ---------- Ouverture ---------- */
+
+(async () => {
+  try {
+    await chargerReference();
+    for (const champ of $$(".champ", formulaire)) {
+      const { min, max } = reference[$("input", champ).name];
+      $("small", champ).textContent = `${mesure(min)} à ${mesure(max)}`;
+    }
+    const typique = Object.fromEntries(Object.entries(reference).map(([m, r]) => [m, r.benin_median]));
+    $("#petit-noyau").setAttribute("d", trace(contour({ cas: "ouverture", groupe: "bas", mesures: typique }), 0.75));
+  } catch (erreur) {
+    signalerImport(erreur.message);
+  }
+})();

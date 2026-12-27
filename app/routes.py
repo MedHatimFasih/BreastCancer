@@ -2,7 +2,9 @@ import pandas as pd
 from flask import Blueprint, Response, jsonify, render_template, request
 
 from app.mesures import FORMES, MESURES_DE_BASE
-from app.prediction import DonneesInvalides, curseurs, exemples, fiabilite, lire_csv, predire, reference
+from app.prediction import (
+    DonneesInvalides, curseurs, exemples, fiabilite, lire_csv, predire, reference, scores_test,
+)
 
 pages = Blueprint("pages", __name__)
 
@@ -14,12 +16,13 @@ def analyse():
 
 @pages.get("/demonstration")
 def demonstration():
-    return render_template("demonstration.html", curseurs=curseurs())
+    return render_template("demonstration.html", curseurs=curseurs(), mesures=MESURES_DE_BASE, formes=FORMES)
 
 
 @pages.get("/a-propos")
 def a_propos():
-    return render_template("a_propos.html", fiabilite=fiabilite(), mesures=MESURES_DE_BASE)
+    scores = scores_test()
+    return render_template("a_propos.html", scores=scores, fiabilite=fiabilite(scores), mesures=MESURES_DE_BASE)
 
 
 @pages.get("/exemple.csv")

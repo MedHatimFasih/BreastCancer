@@ -1,73 +1,99 @@
 {% extends "base.html" %}
-{% block titre %}Analyser des cas{% endblock %}
+{% block titre %}Analyse{% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='analyse.js') }}" defer></script>{% endblock %}
 {% block contenu %}
-<div class="entete">
-  <h1>Analyser des cas</h1>
-  <p class="intro">Importez ou saisissez les mesures de noyaux issues de ponctions du sein. Le modèle donne un score à chaque cas et signale ceux où il hésite.</p>
-</div>
-<noscript><p class="erreur">Activez JavaScript pour analyser un fichier.</p></noscript>
+<input id="fichier" type="file" accept=".csv,text/csv" hidden>
 
-<div class="entree">
-  <label id="depot">
-    <input id="fichier" type="file" accept=".csv,text/csv">
-    <strong>Choisir un fichier CSV</strong><span>ou le déposer ici, 1 Mo maximum</span>
-  </label>
-  <button id="saisir" class="bouton second" type="button">Saisir un cas à la main</button>
-</div>
-<p id="erreur" class="erreur" role="alert"></p>
-<div class="consignes">
-  <p>Une ligne par cas : une colonne <code>cas</code> pour le numéro, puis les 30 mesures. <a href="{{ url_for('pages.fichier_exemple') }}">Télécharger un fichier exemple</a></p>
-  <p>N'utilisez pas de nom de patient. Rien n'est enregistré : imprimez ou exportez vos résultats avant de fermer la page.</p>
-</div>
+<main id="ouverture" class="page">
+  <div class="outils">{% include "_navigation.html" %}</div>
+  <div class="centre" id="contenu" tabindex="-1">
+    <h1>Analyser des ponctions</h1>
+    <p class="intro">Le modèle compare les mesures des noyaux à 455 tumeurs connues et donne un score à chaque cas.</p>
+    <noscript><p class="erreur">Activez JavaScript pour analyser un fichier.</p></noscript>
+    <div class="depot">
+      <svg viewBox="-60 -60 120 120" aria-hidden="true"><path id="petit-noyau" fill="url(#relief)"/></svg>
+      <strong>Déposez un fichier CSV ici</strong>
+      <span class="gris">Une ligne par cas : une colonne « cas » pour le numéro, puis les 30 mesures. 1 Mo maximum.</span>
+      <button class="bouton importer" type="button">Choisir un fichier</button>
+    </div>
+    <p class="erreur erreur-import" role="alert"></p>
+    <p class="liens"><button class="lien saisir" type="button">Saisir un cas à la main</button><a href="{{ url_for('pages.fichier_exemple') }}">Télécharger un exemple</a></p>
+    <p class="note">N'utilisez pas de nom de patient. Rien n'est enregistré : imprimez ou exportez vos résultats avant de fermer la page.<br>Prototype pédagogique, non validé pour un usage médical.</p>
+  </div>
+</main>
 
-<div id="espace" class="analyse" hidden>
-  <nav class="liste" aria-label="Cas importés">
-    <p id="resume" role="status"></p>
-    <input id="recherche" type="search" placeholder="Rechercher un numéro" aria-label="Rechercher un numéro de cas">
-    <p id="aucun" class="legende" role="status"></p>
-    <div id="groupes"></div>
-    <button id="exporter" class="bouton second" type="button">Exporter les résultats (CSV)</button>
+<div id="espace" class="espace" hidden>
+  <nav class="cas" aria-label="Cas">
+    <h1>Ponctions</h1>
+    <p id="resume" class="note" role="status"></p>
+    <input id="recherche" type="search" placeholder="Rechercher un cas" aria-label="Rechercher un numéro de cas">
+    <p id="aucun" class="note" role="status"></p>
+    <ul id="liste"></ul>
   </nav>
-  <article id="fiche" class="carte fiche" tabindex="-1">
-    <header class="papier">
-      <strong>Compte rendu d'aide à la lecture</strong>
-      <span id="origine"></span>
-    </header>
+  <main>
+    <div class="outils">
+      <button class="lien importer" type="button">Importer</button>
+      <button class="lien saisir" type="button">Nouveau cas</button>
+      <button class="lien" id="exporter" type="button">Exporter</button>
+      {% include "_navigation.html" %}
+    </div>
+    <p class="erreur erreur-import" role="alert"></p>
     {% include "_fiche.html" %}
-    <section class="conclusion">
-      <h3><label for="conclusion">Conclusion du médecin</label></h3>
-      <p class="legende">À croiser avec l'examen clinique et l'imagerie.</p>
-      <textarea id="conclusion" rows="4"></textarea>
-      <p id="conclusion-papier" class="papier"></p>
-      <div class="actions">
-        <button id="imprimer" class="bouton" type="button">Imprimer le compte rendu</button>
-        <button id="corriger" class="bouton second" type="button">Corriger les mesures</button>
-      </div>
-    </section>
-    <p class="papier">Prototype pédagogique, non validé pour un usage médical. Un score bas n'exclut pas un cancer. La décision revient au médecin.</p>
-  </article>
+  </main>
+  <aside>
+    <h2 id="titre-details"></h2>
+    <ul id="details"></ul>
+    <h2><label for="conclusion">Conclusion du médecin</label></h2>
+    <textarea id="conclusion" placeholder="Votre lecture de ce cas"></textarea>
+    <button id="imprimer" class="bouton" type="button">Imprimer le compte rendu</button>
+    <button id="corriger" type="button">Corriger les mesures</button>
+    <p class="note pied">Second avis : un score bas n'exclut pas un cancer. Prototype pédagogique, non validé pour un usage médical.</p>
+  </aside>
 </div>
 
 <dialog id="saisie" aria-labelledby="titre-saisie">
   <form>
-    <h2 id="titre-saisie">Saisir un cas</h2>
-    <p class="legende">Les 30 mesures sont obligatoires. N'utilisez pas de nom de patient.</p>
+    <h2 id="titre-saisie"></h2>
+    <p class="note">Les 30 mesures sont obligatoires. À côté de chaque champ : les valeurs déjà connues. N'utilisez pas de nom de patient.</p>
     <label class="champ-cas">Numéro de cas <input name="cas" required maxlength="40" autocomplete="off"></label>
     <div class="grille">
-      <span></span>{% for nom in formes.values() %}<span class="colonne-titre" aria-hidden="true">{{ nom | capitalize }}</span>{% endfor %}
+      <span></span>{% for nom in formes.values() %}<span class="note colonne" aria-hidden="true">{{ nom | capitalize }}</span>{% endfor %}
       {% for base, (nom, explication) in mesures.items() %}
-      <span class="ligne-titre" title="{{ explication }}">{{ nom }}</span>
+      <span class="ligne" title="{{ explication }}">{{ nom }}</span>
       {% for forme, nom_forme in formes.items() %}
-      <input name="{{ forme }}_{{ base }}" aria-label="{{ nom }} ({{ nom_forme }})" inputmode="decimal" pattern="\s*\d+([.,]\d+)?\s*" title="Un nombre positif, par exemple 13,4" required autocomplete="off">
+      <span class="champ" data-forme="{{ nom_forme | capitalize }}">
+        <input name="{{ forme }}_{{ base }}" aria-label="{{ nom }} ({{ nom_forme }})" inputmode="decimal" pattern="\s*\d+([.,]\d+)?\s*" title="Un nombre positif, par exemple 13,4" required autocomplete="off"><small></small>
+      </span>
       {% endfor %}
       {% endfor %}
     </div>
-    <p id="erreur-saisie" class="erreur" role="alert"></p>
-    <div class="actions">
-      <button class="bouton" type="submit">Analyser ce cas</button>
-      <button id="annuler" class="bouton second" type="button">Annuler</button>
-    </div>
+    <footer>
+      <p id="erreur-saisie" class="erreur" role="alert"></p>
+      <button id="annuler" class="lien" type="button">Annuler</button>
+      <button class="bouton" type="submit">Analyser</button>
+    </footer>
   </form>
 </dialog>
+
+{# Visible seulement à l'impression #}
+<article id="papier">
+  <header><h1>Compte rendu de lecture</h1><span id="papier-origine"></span></header>
+  <div class="resultat">
+    <svg viewBox="-170 -150 340 300" aria-hidden="true"><path id="papier-noyau"/><path class="taille-benigne claire"/></svg>
+    <div>
+      <p><strong id="papier-score"></strong> score sur 100</p>
+      <p id="papier-groupe"></p>
+      <p id="papier-explication"></p>
+      <div class="axe"><i></i><u></u><span>0</span><span>30</span><span>70</span><span>100</span></div>
+    </div>
+  </div>
+  <h2>Mesures des noyaux</h2>
+  <table id="papier-mesures"></table>
+  <p class="note">↑ ↓ : en dehors de l'intervalle de 90 % des tumeurs bénignes connues. Le noyau est un schéma calculé, pas une image du patient.</p>
+  <h2 id="papier-titre-details"></h2>
+  <p id="papier-details"></p>
+  <h2>Conclusion du médecin</h2>
+  <div class="signature"><p id="papier-conclusion"></p><p class="note">Date et signature</p></div>
+  <p class="note">Second avis : un score bas n'exclut pas un cancer. Prototype pédagogique, non validé pour un usage médical. La décision revient au médecin.</p>
+</article>
 {% endblock %}

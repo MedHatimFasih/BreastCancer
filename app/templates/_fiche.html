@@ -1,34 +1,35 @@
-{# Détail d'un cas, rempli par afficherFiche() dans app.js #}
-<div class="jauge">
-  <svg viewBox="0 0 200 116" role="img">
-    <path class="fond" d="M16 104A84 84 0 0 1 184 104" pathLength="100"/>
-    <path class="valeur" d="M16 104A84 84 0 0 1 184 104" pathLength="100"/>
-    <path class="seuil" d="M58.9 47.4L42.4 24.7M141.1 47.4L157.6 24.7"/>
-  </svg>
-  <p class="score"></p>
-  <p class="legende">score du modèle sur 100<br>zone à revoir : de 30 à 70</p>
-</div>
-
-<div class="verdict" aria-live="polite">
-  <h2 class="numero"></h2>
-  <p class="groupe"><span class="pastille" aria-hidden="true"></span><span class="nom-groupe"></span></p>
-  <p class="explication"></p>
-  <p class="alerte"></p>
-</div>
-
-<section class="influences">
-  <h3>Les 5 mesures qui influencent le plus ce score</h3>
-  <p class="axe" aria-hidden="true"><span>vers bénin</span><span>vers malin</span></p>
-  <ul></ul>
-  <p class="legende">Effet calculé par rapport à une tumeur moyenne.</p>
+{# Centre de l'écran : noyau, score et mesures d'un cas. Rempli par afficherFiche() dans app.js #}
+<section class="haut">
+  <figure>
+    <svg id="noyau" viewBox="-200 -172 400 344" aria-hidden="true">
+      <clipPath id="decoupe"><path class="contour"/></clipPath>
+      <path class="taille-benigne"/>
+      <path class="contour corps" fill="url(#relief)"/>
+      <g id="grains" clip-path="url(#decoupe)"></g>
+      <g clip-path="url(#decoupe)"><path class="taille-benigne claire"/></g>
+    </svg>
+    <figcaption>Schéma calculé, pas une image du patient<br>Pointillé : taille bénigne courante</figcaption>
+  </figure>
+  <div aria-live="polite">
+    <p class="gris" id="numero"></p>
+    <p id="score"></p>
+    <p id="groupe"></p>
+    <p id="explication"></p>
+    <p id="alerte"></p>
+    <div class="axe" aria-hidden="true"><i></i><u></u><span>0</span><span>30</span><span>70</span><span>100</span></div>
+  </div>
 </section>
-
-<section class="position">
-  <h3>Ce cas parmi les tumeurs connues</h3>
-  <label>Mesure <select></select></label>
-  <p class="phrase" aria-live="polite"></p>
-  <div class="histo malin" role="img"></div>
-  <div class="histo benin" role="img"></div>
-  <p class="echelle" aria-hidden="true"><span></span><span></span></p>
-  <p class="legende">Trait vertical : ce cas. Hauteur des barres : part de chaque groupe.</p>
+<section class="mesures">
+  <header>
+    <h2>Mesures</h2>
+    <div id="formes" class="onglets" role="group" aria-label="Forme des mesures">
+      {% for forme, nom in formes.items() %}<button type="button" data-forme="{{ forme }}">{{ nom | capitalize }}<span></span></button>{% endfor %}
+    </div>
+  </header>
+  <ul id="lignes">
+    {% for base, (nom, explication) in mesures.items() %}
+    <li data-base="{{ base }}"><span title="{{ explication }}">{{ nom }}</span><b></b><span class="piste" aria-hidden="true"><i></i><u></u></span></li>
+    {% endfor %}
+  </ul>
+  <p class="note">Barre bleutée : 90 % des tumeurs bénignes connues. En rouge : la valeur en sort. Le nombre à côté de chaque onglet les compte.</p>
 </section>

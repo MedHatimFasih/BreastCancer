@@ -1,4 +1,4 @@
-# Noyau
+# Lecture de ponctions
 
 Application web d'aide à la lecture des ponctions du sein. À partir de 30 mesures de noyaux cellulaires, un modèle de machine learning donne un score à chaque cas et signale ceux où il hésite. La décision revient au médecin.
 
@@ -7,10 +7,11 @@ Application web d'aide à la lecture des ponctions du sein. À partir de 30 mesu
 - **Import** d'un fichier CSV, y compris exporté d'Excel, ou **saisie** d'un cas à la main
 - **Tri des cas** par score : élevé, à revoir, bas, avec une recherche par numéro
 - **Contrôle des mesures** : un cas mal saisi est signalé au lieu de recevoir un score
-- **Explication** de chaque score : les mesures les plus influentes et la position du cas parmi les tumeurs connues
+- **Explication** de chaque score : les mesures les plus influentes et la place de chaque mesure par rapport aux tumeurs bénignes connues
 - **Conclusion du médecin** et compte rendu à imprimer ou à enregistrer en PDF
 - **Export** des scores et des conclusions en CSV
 - **Démonstration** avec des tumeurs au diagnostic connu et une simulation
+- **Modes clair et sombre**, sur ordinateur et téléphone
 
 Les fichiers importés et les conclusions ne sont pas enregistrés.
 

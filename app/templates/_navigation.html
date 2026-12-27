@@ -1,0 +1,8 @@
+<nav class="navigation" aria-label="Navigation principale">
+  {% for page, nom in (("analyse", "Analyse"), ("demonstration", "Démonstration"), ("a_propos", "Le modèle")) %}
+  <a href="{{ url_for('pages.' ~ page) }}" {% if request.endpoint == "pages." ~ page %}aria-current="page"{% endif %}>{{ nom }}</a>
+  {% endfor %}
+  <span class="theme" role="group" aria-label="Apparence">
+    <button type="button" data-theme-choisi="light">Clair</button><button type="button" data-theme-choisi="dark">Sombre</button>
+  </span>
+</nav>

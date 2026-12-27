@@ -148,19 +148,32 @@ def curseurs():
 
 
 def reference():
-    """Valeurs des tumeurs d'entraînement, pour situer un cas parmi elles."""
+    """Repères des tumeurs d'entraînement, pour situer chaque mesure d'un cas."""
     X, y = lire("train")
+    benignes = X[y == 0]
     return {
-        m: {"nom": nom_lisible(m), "benin": X.loc[y == 0, m].tolist(), "malin": X.loc[y == 1, m].tolist()}
+        m: {
+            "nom": nom_lisible(m),
+            "min": float(X[m].min()),
+            "max": float(X[m].max()),
+            "fin_echelle": float(X[m].quantile(0.99)),  # quelques valeurs isolées écraseraient l'échelle
+            "benin_bas": float(benignes[m].quantile(0.05)),
+            "benin_haut": float(benignes[m].quantile(0.95)),
+            "benin_median": float(benignes[m].median()),
+        }
         for m in MESURES
     }
 
 
-def fiabilite():
-    """Nombre de tumeurs de test par groupe de score et vrai diagnostic."""
+def scores_test():
+    """Score et vrai diagnostic de chaque tumeur de test."""
     X, y = lire("test")
-    groupes = pd.Series([cas["groupe"] for cas in predire(X)])
-    return {
-        g: {"benin": int(((groupes == g) & (y == 0)).sum()), "malin": int(((groupes == g) & (y == 1)).sum())}
-        for g in ("eleve", "revoir", "bas")
-    }
+    return [{"score": cas["score"], "malin": bool(m)} for cas, m in zip(predire(X), y)]
+
+
+def fiabilite(scores):
+    """Nombre de tumeurs de test par groupe de score et vrai diagnostic."""
+    comptes = {g: {"benin": 0, "malin": 0} for g in ("eleve", "revoir", "bas")}
+    for s in scores:
+        comptes[groupe(s["score"])]["malin" if s["malin"] else "benin"] += 1
+    return comptes
