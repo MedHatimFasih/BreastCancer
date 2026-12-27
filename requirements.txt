@@ -2,7 +2,7 @@
 Flask==2.3.3
 joblib==1.5.3
 pandas==2.3.3
-# Même version que celle qui a créé models/modele_final.joblib
+# Même version que celle qui a créé les modèles de models/
 scikit-learn==1.9.0
 
 # Notebooks

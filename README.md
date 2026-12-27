@@ -11,13 +11,15 @@ Projet de machine learning : prédire si une tumeur est **bénigne (0)** ou **ma
 ```text
 ├── data/
 │   ├── raw/                    dataset WDBC d'origine, à ne jamais modifier
-│   └── processed/              données train/test créées par 01_eda.ipynb
+│   └── processed/              données train/test (01_eda) et résultats comparés (03_comparaison)
 ├── notebooks/
 │   ├── 01_eda.ipynb            analyse, préparation, Decision Tree, Random Forest, Naive Bayes
 │   ├── 02_modelisation.ipynb   régression logistique, KNN, XGBoost et choix du modèle
+│   ├── 03_comparaison.ipynb    comparaison finale des 6 modèles, sans réentraînement
 │   └── archive/                première version de l'EDA
 ├── models/
-│   └── modele_final.joblib     modèle retenu : régression logistique
+│   ├── modele_final.joblib     modèle retenu : régression logistique
+│   └── *.joblib                les 5 autres modèles, pour la comparaison
 ├── app/                        application web Flask
 │   ├── __init__.py             création de l'application
 │   ├── routes.py               adresses (URL)
@@ -30,7 +32,7 @@ Projet de machine learning : prédire si une tumeur est **bénigne (0)** ou **ma
 ## Flux du projet
 
 ```text
-data/raw ──> 01_eda ──> data/processed ──> 02_modelisation ──> models ──> app
+data/raw ──> 01_eda ──> data/processed ──> 02_modelisation ──> models ──> 03_comparaison ──> app
 ```
 
 Dans l'application :
@@ -60,8 +62,8 @@ Relancer `02_modelisation.ipynb` remplace `models/modele_final.joblib` : lancer 
 
 - [x] Analyse exploratoire
 - [x] Modélisation
+- [x] Comparaison des 6 modèles
 - [x] Architecture du projet
-- [ ] Scores et statistiques pour l'application
 - [ ] Prédiction (`app/prediction.py`)
 - [ ] Design, interactions et graphiques
 
