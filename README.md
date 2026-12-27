@@ -26,7 +26,8 @@ Projet de machine learning : prédire si une tumeur est **bénigne (0)** ou **ma
 │   ├── prediction.py           vérification des mesures et appel du modèle
 │   ├── templates/              pages HTML
 │   └── static/                 CSS et JavaScript
-├── tests/                      tests automatiques
+├── tests/                      tests des données, des modèles et de l'application
+├── .github/workflows/          tests lancés par GitHub à chaque push et pull request
 └── requirements.txt            bibliothèques Python
 ```
 

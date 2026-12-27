@@ -1,0 +1,33 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Installer les bibliothèques
+        run: pip install -r requirements.txt
+
+      # Un modèle créé avec une autre version de scikit-learn fait échouer les tests
+      - name: Tester les données, les modèles et l'application
+        run: python -W error::UserWarning -m unittest discover -v tests
+
+      - name: Démarrer le vrai serveur
+        run: |
+          python -m flask --app app run &
+          curl --fail --silent --show-error --retry 60 --retry-delay 1 --retry-connrefused http://127.0.0.1:5000/api/exemples > /dev/null
