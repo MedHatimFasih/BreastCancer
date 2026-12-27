@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}{% endblock %} | Noyau</title>
+  <meta name="description" content="Aide à la lecture d'une ponction du sein à partir de 30 mesures de noyaux cellulaires.">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script>
+    // Avant l'affichage, pour éviter un flash de l'autre thème
+    try { document.documentElement.dataset.theme = localStorage.getItem("theme") || ""; } catch {}
+  </script>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</head>
+<body>
+  <a class="evitement" href="#contenu">Aller au contenu</a>
+
+  <header class="barre">
+    <a class="marque" href="{{ url_for('pages.analyse') }}" aria-label="Noyau, analyser des cas">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="14" cy="11" r="4"/></svg>
+      <span>Noyau</span>
+    </a>
+    <nav aria-label="Navigation principale">
+      {% for page, nom in (("analyse", "Analyse"), ("demonstration", "Démonstration"), ("a_propos", "À propos")) %}
+      <a href="{{ url_for('pages.' ~ page) }}" {% if request.endpoint == "pages." ~ page %}aria-current="page"{% endif %}>{{ nom }}</a>
+      {% endfor %}
+      <button id="theme" type="button" aria-label="Changer de thème" title="Changer de thème" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <main id="contenu">
+    {% block contenu %}{% endblock %}
+  </main>
+
+  <footer>
+    <p><strong>Prototype pédagogique, non validé pour un usage médical.</strong> Le score est un second avis : la décision revient au médecin.</p>
+  </footer>
+</body>
+</html>

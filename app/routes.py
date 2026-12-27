@@ -1,26 +1,40 @@
 import pandas as pd
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, Response, jsonify, render_template, request
 
 from app.mesures import MESURES_DE_BASE
-from app.prediction import DonneesInvalides, comparaison, curseurs, exemples, predire
+from app.prediction import DonneesInvalides, curseurs, exemples, fiabilite, predire, reference
 
 pages = Blueprint("pages", __name__)
 
 
 @pages.get("/")
-def accueil():
-    tumeurs = exemples()
-    numero = request.args.get("tumeur", type=int)
-    choisie = next((t for t in tumeurs if t["id"] == numero), tumeurs[0])
-    return render_template(
-        "index.html",
-        tumeurs=tumeurs,
-        choisie=choisie,
-        resultat=predire(pd.DataFrame([choisie["mesures"]]))[0],
-        curseurs=curseurs(),
-        modeles=comparaison(),
-        mesures=MESURES_DE_BASE,
+def analyse():
+    return render_template("analyse.html")
+
+
+@pages.get("/demonstration")
+def demonstration():
+    return render_template("demonstration.html", curseurs=curseurs())
+
+
+@pages.get("/a-propos")
+def a_propos():
+    return render_template("a_propos.html", fiabilite=fiabilite(), mesures=MESURES_DE_BASE)
+
+
+@pages.get("/exemple.csv")
+def fichier_exemple():
+    lignes = [{"cas": f"demo-{e['id']}", **e["mesures"]} for e in exemples()]
+    return Response(
+        pd.DataFrame(lignes).to_csv(index=False),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=exemple.csv"},
     )
+
+
+@pages.get("/api/reference")
+def api_reference():
+    return jsonify(reference())
 
 
 @pages.get("/api/exemples")
@@ -42,7 +56,7 @@ def api_predire_csv():
     if fichier is None:
         raise DonneesInvalides("Aucun fichier reçu.")
     try:
-        tableau = pd.read_csv(fichier, index_col=False)
+        tableau = pd.read_csv(fichier, index_col=False, dtype={"cas": str, "id": str})
     except ValueError:
         raise DonneesInvalides("Fichier illisible : envoyez un CSV avec des virgules comme séparateur.")
     return jsonify(predire(tableau))

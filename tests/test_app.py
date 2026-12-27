@@ -1,3 +1,4 @@
+import re
 import unittest
 
 from app import create_app
@@ -8,15 +9,22 @@ class TestApp(unittest.TestCase):
     def setUp(self):
         self.client = create_app().test_client()
 
-    def test_page_et_style(self):
-        page = self.client.get("/")
-        self.assertEqual(page.status_code, 200)
-        for section in ("accueil", "prediction", "modeles", "donnees"):
-            self.assertIn(f'id="{section}"', page.text)
-        for fichier in ("style.css", "app.js"):
-            self.assertIn(f"/static/{fichier}", page.text)
-            with self.client.get(f"/static/{fichier}") as reponse:
-                self.assertEqual(reponse.status_code, 200)
+    def test_pages(self):
+        for adresse, texte in (("/", "Analyser des cas"), ("/demonstration", "Simulation"), ("/a-propos", "1 cancer sur 42")):
+            page = self.client.get(adresse)
+            self.assertEqual(page.status_code, 200)
+            self.assertIn(texte, page.text)
+            self.assertIn("non validé pour un usage médical", page.text)
+            for fichier in re.findall(r"/static/[\w.]+", page.text):
+                with self.client.get(fichier) as reponse:
+                    self.assertEqual(reponse.status_code, 200, fichier)
+
+    def test_reference(self):
+        """Le graphique compare aux tumeurs d'entraînement, jamais à celles du test."""
+        mesures = self.client.get("/api/reference").json
+        self.assertEqual(len(mesures), 30)
+        for valeurs in mesures.values():
+            self.assertEqual((len(valeurs["benin"]), len(valeurs["malin"])), (285, 170))
 
     def test_curseurs(self):
         """Un curseur doit pouvoir afficher la vraie valeur de chaque exemple."""
@@ -24,14 +32,3 @@ class TestApp(unittest.TestCase):
             for exemple in exemples():
                 valeur = exemple["mesures"][curseur["mesure"]]
                 self.assertTrue(curseur["min"] <= valeur <= curseur["max"], curseur["mesure"])
-
-    def test_choix_de_la_tumeur(self):
-        erreur = "Le modèle se trompe"
-        page = self.client.get("/?tumeur=16").text
-        self.assertIn(erreur, page)
-        self.assertIn("21,6 %", page)
-        # Un numéro absent ou incorrect affiche la première tumeur
-        for adresse in ("/", "/?tumeur=1", "/?tumeur=9999", "/?tumeur=abc"):
-            page = self.client.get(adresse)
-            self.assertEqual(page.status_code, 200)
-            self.assertNotIn(erreur, page.text)

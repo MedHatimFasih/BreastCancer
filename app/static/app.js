@@ -1,15 +1,30 @@
+// Commun aux pages : thème, appels au serveur et fiche d'un cas
+
 const $ = (selecteur, parent = document) => parent.querySelector(selecteur);
 const $$ = (selecteur, parent = document) => [...parent.querySelectorAll(selecteur)];
 
 const nombre = (valeur, options) => valeur.toLocaleString("fr-FR", options);
-const classe = (malin) => (malin ? "malin" : "benin");
+const mesure = (valeur) => nombre(valeur, { minimumSignificantDigits: 3, maximumSignificantDigits: 3 });
 
-function pourcentage(probabilite) {
-  const p = probabilite * 100;
-  // Une probabilité arrondie à 0 ou 100 % n'est jamais une certitude
-  if (p > 99.9) return "> 99,9 %";
-  if (p < 0.1) return "< 0,1 %";
-  return `${nombre(p, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+const GROUPES = {
+  eleve: { nom: "Score élevé", explication: "Ce cas ressemble aux tumeurs malignes connues." },
+  revoir: { nom: "À revoir", explication: "Le modèle ne tranche pas : ce cas demande une attention particulière." },
+  bas: { nom: "Score bas", explication: "Ce cas ressemble aux tumeurs bénignes connues. Un score bas n'exclut pas un cancer." },
+};
+
+/** Crée un élément ; les textes venant d'un fichier ne sont jamais lus comme du HTML. */
+function creer(balise, proprietes = {}, ...enfants) {
+  const element = Object.assign(document.createElement(balise), proprietes);
+  element.append(...enfants);
+  return element;
+}
+
+function afficherScore(score) {
+  const s = score * 100;
+  // Un score arrondi à 0 ou 100 n'est jamais une certitude
+  if (s > 99.9) return "> 99,9";
+  if (s < 0.1) return "< 0,1";
+  return nombre(s, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
 /** Appelle le serveur et transforme tout échec en message lisible. */
@@ -41,177 +56,121 @@ $("#theme").addEventListener("click", () => {
   try { localStorage.setItem("theme", racine.dataset.theme); } catch { /* navigation privée */ }
 });
 
-/* ---------- Prédiction et simulation ---------- */
+/* ---------- Liste des cas ---------- */
 
-const simulation = $("#simulation");
-const curseurs = $$("input", simulation);
-let exemples = [];
-let tumeur; // tumeur choisie dans la liste
-let requete; // demande en cours, annulée si une nouvelle arrive
-
-/** Répète la réponse à côté des curseurs, car la jauge peut être hors de l'écran. */
-function afficherDirect() {
-  $("#direct").className = classe($(".resultat").classList.contains("malin"));
-  $("#direct strong").textContent = `${$("#diagnostic").textContent}, ${$(".probabilite").textContent} malin`;
+/** Affiche les cas par groupe, du score le plus élevé au plus bas. */
+function afficherListe(cas, choisir) {
+  $("#groupes").replaceChildren(...Object.entries(GROUPES).flatMap(([groupe, { nom }]) => {
+    const membres = cas.filter((c) => c.groupe === groupe).sort((a, b) => b.score - a.score);
+    if (!membres.length) return [];
+    return creer("section", { className: groupe },
+      creer("h2", {}, creer("span", { className: "pastille" }), `${nom} (${membres.length})`),
+      creer("ul", {}, ...membres.map((c) => {
+        const bouton = creer("button", { type: "button", onclick: () => choisir(c) },
+          creer("strong", {}, c.nom), creer("span", {}, afficherScore(c.score)));
+        c.bouton = bouton;
+        return creer("li", {}, bouton);
+      })));
+  }));
 }
 
-function afficherResultat(resultat, simulee) {
-  const malin = resultat.diagnostic === "Malin";
-  const probabilite = pourcentage(resultat.probabilite_malin);
+function marquerChoisi(cas) {
+  $("#groupes [aria-current]")?.removeAttribute("aria-current");
+  cas.bouton.setAttribute("aria-current", "true");
+}
 
-  $(".resultat").classList.toggle("malin", malin);
-  $(".resultat").classList.toggle("benin", !malin);
-  $(".jauge .valeur").style.setProperty("--p", resultat.probabilite_malin * 100);
-  $(".jauge svg").setAttribute("aria-label", `Probabilité que la tumeur soit maligne : ${probabilite}`);
-  $(".probabilite").textContent = probabilite;
-  $("#diagnostic").textContent = resultat.diagnostic;
-  afficherDirect();
+/* ---------- Fiche d'un cas ---------- */
 
-  const gras = document.createElement("strong");
-  if (simulee) {
-    gras.textContent = "Simulation";
-    $("#contexte").replaceChildren(gras, ` à partir de la tumeur ${tumeur.id} : il n'y a pas de vrai diagnostic.`);
-  } else {
-    gras.textContent = tumeur.vrai_diagnostic;
-    const juste = tumeur.vrai_diagnostic === resultat.diagnostic;
-    const bilan = document.createElement(juste ? "span" : "strong");
-    bilan.textContent = juste ? "Le modèle a raison." : "Le modèle se trompe : ce cancer n'est pas détecté.";
-    $("#contexte").replaceChildren("Vrai diagnostic : ", gras, ". ", bilan);
-  }
+let reference; // valeurs des tumeurs d'entraînement, par mesure
+let casAffiche;
+
+async function chargerReference() {
+  reference ??= await appeler("/api/reference");
+}
+
+/** Affiche un résultat du serveur. garderMesure : ne pas changer le graphique choisi. */
+function afficherFiche(resultat, { nom, explication, garderMesure = false }) {
+  casAffiche = resultat;
+  const fiche = $("#fiche");
+  const groupe = GROUPES[resultat.groupe];
+  const score = afficherScore(resultat.score);
+
+  fiche.classList.remove(...Object.keys(GROUPES));
+  fiche.classList.add(resultat.groupe);
+  $(".jauge .valeur").style.setProperty("--p", resultat.score * 100);
+  $(".jauge svg").setAttribute("aria-label", `Score du modèle : ${score} sur 100`);
+  $(".score").textContent = score;
+  $(".numero").textContent = nom;
+  $(".nom-groupe").textContent = groupe.nom;
+  $(".explication").textContent = explication ?? groupe.explication;
 
   const maximum = Math.abs(resultat.influences[0].effet) || 1;
-  $$(".influences li").forEach((ligne, i) => {
-    const { nom, effet } = resultat.influences[i];
-    ligne.className = classe(effet > 0);
-    $(".nom", ligne).textContent = nom;
-    $(".barre-effet", ligne).style.setProperty("--l", `${(Math.abs(effet) / maximum) * 50}%`);
-    const sens = document.createElement("span");
-    sens.className = "cache";
-    sens.textContent = effet > 0 ? " vers malin" : " vers bénin";
-    const valeur = nombre(effet, { signDisplay: "always", minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    $(".effet", ligne).replaceChildren(valeur, sens);
-  });
-}
-
-async function analyser(mesures, simulee) {
-  requete?.abort();
-  requete = new AbortController();
-  try {
-    const resultat = await appeler("/api/predire", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(mesures),
-      signal: requete.signal,
-    });
-    $("#erreur-prediction").textContent = "";
-    afficherResultat(resultat, simulee);
-  } catch (erreur) {
-    if (erreur.name !== "AbortError") $("#erreur-prediction").textContent = erreur.message;
-  }
-}
-
-const afficherValeur = (curseur) => {
-  curseur.previousElementSibling.textContent = nombre(Number(curseur.value), { maximumSignificantDigits: 3 });
-};
-
-function placerCurseurs() {
-  for (const curseur of curseurs) {
-    curseur.value = tumeur.mesures[curseur.name];
-    afficherValeur(curseur);
-  }
-}
-
-function choisir(id) {
-  tumeur = exemples.find((e) => e.id === id);
-  for (const lien of $$(".tumeurs a")) {
-    if (Number(lien.dataset.id) === id) lien.setAttribute("aria-current", "true");
-    else lien.removeAttribute("aria-current");
-  }
-  placerCurseurs();
-  return analyser(tumeur.mesures, false);
-}
-
-simulation.addEventListener("input", (evenement) => {
-  afficherValeur(evenement.target);
-  const modifiees = Object.fromEntries(curseurs.map((c) => [c.name, Number(c.value)]));
-  analyser({ ...tumeur.mesures, ...modifiees }, true);
-});
-
-simulation.addEventListener("reset", (evenement) => {
-  evenement.preventDefault();
-  choisir(tumeur.id);
-});
-
-simulation.addEventListener("submit", (evenement) => evenement.preventDefault());
-
-// Sans les exemples, les liens de la liste continuent à recharger la page
-appeler("/api/exemples").then((recus) => {
-  exemples = recus;
-  tumeur = exemples.find((e) => e.id === Number($(".tumeurs [aria-current]").dataset.id));
-  placerCurseurs();
-  afficherDirect();
-  $(".outils").hidden = false;
-  $(".tumeurs").addEventListener("click", (evenement) => {
-    const lien = evenement.target.closest("a");
-    if (!lien || evenement.ctrlKey || evenement.metaKey || evenement.shiftKey) return;
-    evenement.preventDefault();
-    history.replaceState(null, "", lien.href);
-    choisir(Number(lien.dataset.id));
-  });
-}).catch((erreur) => { $("#erreur-prediction").textContent = erreur.message; });
-
-/* ---------- Import CSV ---------- */
-
-const depot = $("#depot");
-
-function afficherCsv(nom, resultats) {
-  const malignes = resultats.filter((r) => r.diagnostic === "Malin").length;
-  $("#resume-csv").textContent =
-    `${nom} : total ${resultats.length}, malin ${malignes}, bénin ${resultats.length - malignes}`;
-  $("#resultats-csv tbody").replaceChildren(...resultats.map((r, i) => {
-    const ligne = document.createElement("tr");
-    ligne.className = classe(r.diagnostic === "Malin");
-    const numero = document.createElement("th");
-    numero.scope = "row";
-    numero.textContent = i + 1;
-    const pastille = document.createElement("span");
-    pastille.className = "pastille";
-    const reponse = document.createElement("td");
-    reponse.append(pastille, r.diagnostic);
-    const probabilite = document.createElement("td");
-    probabilite.textContent = pourcentage(r.probabilite_malin);
-    ligne.append(numero, reponse, probabilite);
-    return ligne;
+  $(".influences ul").replaceChildren(...resultat.influences.map((i) => {
+    const sens = i.effet > 0 ? "malin" : "benin";
+    const barre = creer("span", { className: "barre-effet" });
+    barre.style.setProperty("--l", `${(Math.abs(i.effet) / maximum) * 50}%`);
+    const valeur = nombre(i.effet, { signDisplay: "always", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return creer("li", { className: sens },
+      creer("span", {}, i.nom),
+      creer("span", { className: "piste" }, barre),
+      creer("span", { className: "effet" }, valeur,
+        creer("span", { className: "cache" }, i.effet > 0 ? " vers malin" : " vers bénin")));
   }));
-  $("#resultats-csv").hidden = false;
-}
 
-async function envoyerCsv(fichier) {
-  $("#resultats-csv").hidden = true;
-  $("#erreur-csv").textContent = "";
-  try {
-    if (fichier.size > 1024 * 1024) throw new Error("Fichier trop grand : 1 Mo maximum.");
-    const corps = new FormData();
-    corps.append("fichier", fichier);
-    afficherCsv(fichier.name, await appeler("/api/predire-csv", { method: "POST", body: corps }));
-  } catch (erreur) {
-    $("#erreur-csv").textContent = erreur.message;
+  const choix = $(".position select");
+  if (!choix.options.length) {
+    choix.append(...Object.entries(reference).map(([m, { nom: libelle }]) => new Option(libelle, m)));
+    choix.addEventListener("change", afficherPosition);
   }
+  if (!garderMesure) choix.value = resultat.influences[0].mesure;
+  afficherPosition();
+
+  const inconnues = Object.entries(reference).filter(([m, { benin, malin }]) => {
+    const connues = [...benin, ...malin];
+    return resultat.mesures[m] < Math.min(...connues) || resultat.mesures[m] > Math.max(...connues);
+  }).map(([, { nom: libelle }]) => libelle);
+  $(".alerte").textContent = inconnues.length
+    ? `Attention, valeurs jamais vues par le modèle : ${inconnues.join(", ")}. Vérifiez les mesures, le score est moins fiable.`
+    : "";
 }
 
-$("#fichier").addEventListener("change", (evenement) => {
-  const [fichier] = evenement.target.files;
-  if (fichier) envoyerCsv(fichier);
-  evenement.target.value = ""; // permet de renvoyer le même fichier après correction
-});
+const TRANCHES = 24;
 
-for (const type of ["dragover", "dragleave", "drop"]) {
-  depot.addEventListener(type, (evenement) => {
-    evenement.preventDefault();
-    depot.classList.toggle("survol", type === "dragover");
-  });
+function afficherPosition() {
+  const choisie = $(".position select").value;
+  const { nom, benin, malin } = reference[choisie];
+  const valeur = casAffiche.mesures[choisie];
+  const min = Math.min(...benin, ...malin);
+  const max = Math.max(...benin, ...malin);
+  const largeur = (max - min) / TRANCHES;
+
+  const parts = (valeurs) => {
+    const tranches = Array(TRANCHES).fill(0);
+    for (const v of valeurs) tranches[Math.min(TRANCHES - 1, Math.floor((v - min) / largeur))] += 1;
+    return tranches.map((n) => n / valeurs.length);
+  };
+  const groupes = { malin: parts(malin), benin: parts(benin) };
+  const plusHaute = Math.max(...groupes.malin, ...groupes.benin);
+  // Arrondi vers le bas : 100 % seulement si toutes les tumeurs sont en dessous
+  const dessous = (valeurs) => `${Math.floor((valeurs.filter((v) => v < valeur).length / valeurs.length) * 100)} %`;
+
+  for (const [groupe, titre, total] of [["malin", "Malignes", malin.length], ["benin", "Bénignes", benin.length]]) {
+    const repere = creer("span", { className: "repere" });
+    repere.style.left = `${Math.min(1, Math.max(0, (valeur - min) / (max - min))) * 100}%`;
+    const histo = $(`.position .${groupe}`);
+    histo.setAttribute("aria-label", `Répartition des ${total} tumeurs ${titre.toLowerCase()} connues`);
+    histo.replaceChildren(
+      creer("span", { className: "titre" }, `${titre} (${total})`),
+      ...groupes[groupe].map((part, i) => {
+        const barre = creer("b");
+        barre.style.height = `${(part / plusHaute) * 100}%`;
+        const bornes = `De ${mesure(min + i * largeur)} à ${mesure(min + (i + 1) * largeur)}`;
+        return creer("i", { title: `${bornes} : ${nombre(part, { style: "percent" })} des ${titre.toLowerCase()}` }, barre);
+      }),
+      repere);
+  }
+  $(".echelle").replaceChildren(creer("span", {}, mesure(min)), creer("span", {}, mesure(max)));
+  $(".phrase").replaceChildren(
+    creer("strong", {}, `${nom} : ${mesure(valeur)}.`),
+    ` C'est plus que ${dessous(benin)} des tumeurs bénignes et ${dessous(malin)} des tumeurs malignes connues.`);
 }
-depot.addEventListener("drop", (evenement) => {
-  const [fichier] = evenement.dataTransfer.files;
-  if (fichier) envoyerCsv(fichier);
-});

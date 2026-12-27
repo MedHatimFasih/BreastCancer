@@ -2,9 +2,11 @@
 
 Projet de machine learning : prédire si une tumeur est **bénigne (0)** ou **maligne (1)** à partir de 30 mesures de noyaux cellulaires.
 
+L'application est un second avis pour le médecin qui lit une ponction du sein : elle trie les cas, explique chaque score, signale ceux où le modèle hésite et imprime un compte rendu.
+
 **Équipe :** Aichae, Aya, Idriss, Hatim
 
-> Projet pédagogique : ne remplace pas un diagnostic médical.
+> Prototype pédagogique, non validé pour un usage médical.
 
 ## Structure
 
@@ -23,7 +25,7 @@ Projet de machine learning : prédire si une tumeur est **bénigne (0)** ou **ma
 ├── app/                        application web Flask
 │   ├── __init__.py             création de l'application
 │   ├── routes.py               adresses (URL)
-│   ├── prediction.py           vérification des mesures et appel du modèle
+│   ├── prediction.py           vérification des mesures, score et groupe de chaque cas
 │   ├── mesures.py              noms des mesures en français
 │   ├── templates/              pages HTML
 │   └── static/                 CSS et JavaScript
@@ -41,8 +43,16 @@ data/raw ──> 01_eda ──> data/processed ──> 02_modelisation ──> m
 Dans l'application :
 
 ```text
-Navigateur ──30 mesures──> routes.py ──> prediction.py ──> modèle ──probabilité──> Navigateur
+Navigateur ──CSV de mesures──> routes.py ──> prediction.py ──> modèle ──scores──> Navigateur
 ```
+
+| Page | Rôle |
+|---|---|
+| `/` | Importer un CSV, lire les cas, conclure et imprimer |
+| `/demonstration` | 6 tumeurs au diagnostic connu et simulation |
+| `/a-propos` | Résultats, limites et explication des mesures |
+
+Le CSV contient une colonne `cas` (facultative) et les 30 mesures. `/exemple.csv` en fournit un modèle. Rien n'est enregistré.
 
 ## Installation
 
@@ -68,9 +78,8 @@ Relancer `02_modelisation.ipynb` remplace `models/modele_final.joblib` : lancer 
 - [x] Comparaison des 6 modèles
 - [x] Architecture du projet
 - [x] Prédiction (`app/prediction.py`)
-- [x] Design
-- [x] Interactions
-- [ ] Graphiques
+- [x] Interface : analyse, compte rendu, démonstration, à propos
+- [ ] Vérification finale pour la démo
 
 ## Travailler en équipe
 

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block titre %}À propos du modèle{% endblock %}
+{% block contenu %}
+{% set cancers = fiabilite.values() | sum(attribute="malin") %}
+{% set benignes = fiabilite.values() | sum(attribute="benin") %}
+<div class="entete">
+  <h1>À propos du modèle</h1>
+  <p class="intro">Ce qu'il fait, ce qu'il ne sait pas faire, et ses résultats sur des tumeurs qu'il n'avait jamais vues.</p>
+</div>
+
+<section class="texte">
+  <h2>À quoi il sert</h2>
+  <p>Il aide le médecin qui lit une ponction à l'aiguille du sein. À partir de 30 mesures de noyaux cellulaires, il calcule un score : plus il est élevé, plus le cas ressemble aux tumeurs malignes connues.</p>
+  <p>C'est une régression logistique : chaque mesure a un poids fixe, ce qui permet d'expliquer chaque score.</p>
+</section>
+
+<section>
+  <h2>Résultats sur {{ cancers + benignes }} tumeurs de test</h2>
+  <div class="carte defilement" tabindex="0" role="region" aria-label="Résultats par groupe de score">
+    <table>
+      <thead><tr><th scope="col">Groupe de score</th><th scope="col">Tumeurs malignes</th><th scope="col">Tumeurs bénignes</th></tr></thead>
+      <tbody>
+        {% for g, nom in (("eleve", "Score élevé (70 et plus)"), ("revoir", "À revoir (de 30 à 70)"), ("bas", "Score bas (moins de 30)")) %}
+        <tr class="{{ g }}"><th scope="row"><span class="pastille" aria-hidden="true"></span>{{ nom }}</th><td>{{ fiabilite[g].malin }}</td><td>{{ fiabilite[g].benin }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="texte"><strong>{{ fiabilite.bas.malin }} cancer sur {{ cancers }} a reçu un score bas.</strong> Un score bas n'exclut donc jamais un cancer.</p>
+</section>
+
+<section class="texte">
+  <h2>Ses limites</h2>
+  <ul>
+    <li><strong>Peu de données :</strong> il a appris sur 455 tumeurs d'un seul centre, dans le Wisconsin, dans les années 1990.</li>
+    <li><strong>Le score n'est pas un risque :</strong> un score de 20 ne veut pas dire 20 % de risque de cancer.</li>
+    <li><strong>Il ignore le reste du dossier :</strong> âge, examen clinique, imagerie, antécédents.</li>
+    <li><strong>Il ne lit pas d'image :</strong> les 30 mesures doivent être faites avant, avec la même méthode que celle du dataset.</li>
+    <li><strong>Ce n'est pas un dépistage,</strong> et il n'a pas été validé à l'hôpital.</li>
+  </ul>
+  <h2>Pourquoi une zone à revoir ?</h2>
+  <p>Entre 30 et 70, le modèle ne tranche pas. Les auteurs du dataset utilisaient déjà cette zone dans leur logiciel, Xcyt. Sur nos données d'entraînement, elle évite de classer trop bas environ la moitié des cancers que le modèle raterait avec un seuil unique à 50.</p>
+</section>
+
+<section>
+  <h2>Les 10 mesures</h2>
+  <p class="intro">Chacune existe sous 3 formes : la moyenne, l'erreur standard et les valeurs extrêmes, c'est-à-dire la moyenne des 3 plus grandes.</p>
+  <dl class="mesures">
+    {% for base, (nom, explication) in mesures.items() %}
+    <div><dt>{{ nom }}<code>{{ base }}</code></dt><dd>{{ explication }}</dd></div>
+    {% endfor %}
+  </dl>
+  <p class="legende">Dans le fichier CSV, ajoutez <code>mean_</code>, <code>se_</code> ou <code>worst_</code> devant le nom : <code>worst_radius</code>.</p>
+</section>
+
+<section class="texte">
+  <h2>Le projet</h2>
+  <p>Projet de machine learning d'Aichae, Aya, Idriss et Hatim. Données : Breast Cancer Wisconsin (Diagnostic).</p>
+</section>
+{% endblock %}

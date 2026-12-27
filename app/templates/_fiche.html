@@ -1,0 +1,34 @@
+{# Détail d'un cas, rempli par afficherFiche() dans app.js #}
+<div class="jauge">
+  <svg viewBox="0 0 200 116" role="img">
+    <path class="fond" d="M16 104A84 84 0 0 1 184 104" pathLength="100"/>
+    <path class="valeur" d="M16 104A84 84 0 0 1 184 104" pathLength="100"/>
+    <path class="seuil" d="M58.9 47.4L42.4 24.7M141.1 47.4L157.6 24.7"/>
+  </svg>
+  <p class="score"></p>
+  <p class="legende">score du modèle sur 100<br>zone à revoir : de 30 à 70</p>
+</div>
+
+<div class="verdict" aria-live="polite">
+  <h2 class="numero"></h2>
+  <p class="groupe"><span class="pastille" aria-hidden="true"></span><span class="nom-groupe"></span></p>
+  <p class="explication"></p>
+</div>
+
+<section class="influences">
+  <h3>Les 5 mesures qui influencent le plus ce score</h3>
+  <p class="axe" aria-hidden="true"><span>vers bénin</span><span>vers malin</span></p>
+  <ul></ul>
+  <p class="legende">Effet calculé par rapport à une tumeur moyenne.</p>
+</section>
+
+<section class="position">
+  <h3>Ce cas parmi les tumeurs connues</h3>
+  <label>Mesure <select></select></label>
+  <p class="phrase" aria-live="polite"></p>
+  <div class="histo malin" role="img"></div>
+  <div class="histo benin" role="img"></div>
+  <p class="echelle" aria-hidden="true"><span></span><span></span></p>
+  <p class="legende">Trait vertical : ce cas. Hauteur des barres : part de chaque groupe.</p>
+  <p class="alerte" role="status"></p>
+</section>

@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 
 import joblib
@@ -8,6 +7,7 @@ import pandas as pd
 from app.mesures import nom_lisible
 
 RACINE = Path(__file__).resolve().parent.parent
+DONNEES = RACINE / "data" / "processed"
 MODELE = joblib.load(RACINE / "models" / "modele_final.joblib")
 MESURES = list(MODELE.feature_names_in_)
 
@@ -17,6 +17,11 @@ LIGNES_EXEMPLES = [0, 2, 1, 3, 112, 16]
 MESURES_SIMULATION = [
     "worst_radius", "worst_texture", "worst_concave_points", "worst_symmetry", "worst_smoothness",
 ]
+
+
+# Entre ces deux scores, le modèle ne tranche pas. Même zone que Xcyt, le logiciel des auteurs
+# du dataset ; son intérêt sur nos données est vérifié par test_zone_a_revoir.
+SCORE_BAS, SCORE_ELEVE = 0.3, 0.7
 
 
 class DonneesInvalides(ValueError):
@@ -42,35 +47,56 @@ def valider(tableau):
     return X
 
 
+def numeros_de_cas(tableau):
+    """Colonne « cas » ou « id » du fichier, sinon le numéro de ligne."""
+    colonne = next((c for c in ("cas", "id") if c in tableau.columns), None)
+    if colonne is None:
+        return [str(i) for i in range(1, len(tableau) + 1)]
+    numeros = tableau[colonne].fillna("").astype(str).str.strip()
+    if (numeros == "").any():
+        raise DonneesInvalides(f"Numéro de cas vide dans la colonne « {colonne} ».")
+    doubles = numeros[numeros.duplicated()].unique()
+    if len(doubles):
+        raise DonneesInvalides(f"Numéros de cas en double : {', '.join(doubles[:5])}")
+    return numeros.tolist()
+
+
+def groupe(score):
+    if score >= SCORE_ELEVE:
+        return "eleve"
+    return "revoir" if score >= SCORE_BAS else "bas"
+
+
 def predire(tableau):
     X = valider(tableau)
-    probabilites = MODELE.predict_proba(X)[:, 1]
+    numeros = numeros_de_cas(tableau)
+    scores = MODELE.predict_proba(X)[:, 1]
     # Effet de chaque mesure par rapport à une tumeur moyenne : > 0 pousse vers malin
     effets = MODELE["scaler"].transform(X) * MODELE["modele"].coef_[0]
 
     resultats = []
-    for i, probabilite in enumerate(probabilites):
+    for i, score in enumerate(scores):
         principales = np.argsort(-np.abs(effets[i]))[:5]
         resultats.append({
-            "diagnostic": "Malin" if probabilite >= 0.5 else "Bénin",
-            "probabilite_malin": float(probabilite),
+            "cas": numeros[i],
+            "score": float(score),
+            "groupe": groupe(score),
+            "mesures": X.iloc[i].to_dict(),
             "influences": [
-                {
-                    "mesure": MESURES[j],
-                    "nom": nom_lisible(MESURES[j]),
-                    "valeur": float(X.iat[i, j]),
-                    "effet": float(effets[i, j]),
-                }
+                {"mesure": MESURES[j], "nom": nom_lisible(MESURES[j]), "effet": float(effets[i, j])}
                 for j in principales
             ],
         })
     return resultats
 
 
+def lire(partie):
+    """Mesures et diagnostics (1 = malin) de « train » ou « test »."""
+    return pd.read_csv(DONNEES / f"X_{partie}.csv"), pd.read_csv(DONNEES / f"y_{partie}.csv")["diagnosis"]
+
+
 def exemples():
-    dossier = RACINE / "data" / "processed"
-    X = pd.read_csv(dossier / "X_test.csv")
-    y = pd.read_csv(dossier / "y_test.csv")["diagnosis"]
+    X, y = lire("test")
     return [
         {"id": i, "vrai_diagnostic": "Malin" if y[i] else "Bénin", "mesures": X.loc[i].to_dict()}
         for i in LIGNES_EXEMPLES
@@ -79,15 +105,27 @@ def exemples():
 
 def curseurs():
     """Mesures modifiables dans la simulation, avec leurs limites dans le dataset."""
-    dossier = RACINE / "data" / "processed"
-    X = pd.concat([pd.read_csv(dossier / f"X_{partie}.csv") for partie in ("train", "test")])
+    X = pd.concat([lire("train")[0], lire("test")[0]])
     return [
         {"mesure": m, "nom": nom_lisible(m), "min": float(X[m].min()), "max": float(X[m].max())}
         for m in MESURES_SIMULATION
     ]
 
 
-def comparaison():
-    """Résultats des 6 modèles, créés par 03_comparaison.ipynb."""
-    chemin = RACINE / "data" / "processed" / "comparaison.json"
-    return json.loads(chemin.read_text(encoding="utf-8"))
+def reference():
+    """Valeurs des tumeurs d'entraînement, pour situer un cas parmi elles."""
+    X, y = lire("train")
+    return {
+        m: {"nom": nom_lisible(m), "benin": X.loc[y == 0, m].tolist(), "malin": X.loc[y == 1, m].tolist()}
+        for m in MESURES
+    }
+
+
+def fiabilite():
+    """Nombre de tumeurs de test par groupe de score et vrai diagnostic."""
+    X, y = lire("test")
+    groupes = pd.Series([groupe(s) for s in MODELE.predict_proba(X)[:, 1]])
+    return {
+        g: {"benin": int(((groupes == g) & (y == 0)).sum()), "malin": int(((groupes == g) & (y == 1)).sum())}
+        for g in ("eleve", "revoir", "bas")
+    }

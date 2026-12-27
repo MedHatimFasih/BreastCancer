@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block titre %}Analyser des cas{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='analyse.js') }}" defer></script>{% endblock %}
+{% block contenu %}
+<div class="entete">
+  <h1>Analyser des cas</h1>
+  <p class="intro">Importez les mesures de noyaux issues de ponctions du sein. Le modèle donne un score à chaque cas et signale ceux où il hésite.</p>
+</div>
+<noscript><p class="erreur">Activez JavaScript pour analyser un fichier.</p></noscript>
+
+<label id="depot">
+  <input id="fichier" type="file" accept=".csv,text/csv">
+  <strong>Choisir un fichier CSV</strong><span>ou le déposer ici, 1 Mo maximum</span>
+</label>
+<p id="erreur" class="erreur" role="alert"></p>
+<div class="consignes">
+  <p>Une ligne par cas : une colonne <code>cas</code> pour le numéro, puis les 30 mesures. <a href="{{ url_for('pages.fichier_exemple') }}">Télécharger un fichier exemple</a></p>
+  <p>N'utilisez pas de nom de patient. Rien n'est enregistré : imprimez vos comptes rendus avant de fermer la page.</p>
+</div>
+
+<div id="espace" class="analyse" hidden>
+  <nav class="liste" aria-label="Cas importés">
+    <p id="resume" role="status"></p>
+    <div id="groupes"></div>
+  </nav>
+  <article id="fiche" class="carte fiche" tabindex="-1">
+    <header class="papier">
+      <strong>Compte rendu d'aide à la lecture</strong>
+      <span id="origine"></span>
+    </header>
+    {% include "_fiche.html" %}
+    <section class="conclusion">
+      <h3><label for="conclusion">Conclusion du médecin</label></h3>
+      <p class="legende">À croiser avec l'examen clinique et l'imagerie.</p>
+      <textarea id="conclusion" rows="4"></textarea>
+      <p id="conclusion-papier" class="papier"></p>
+      <button id="imprimer" class="bouton" type="button">Imprimer le compte rendu</button>
+    </section>
+    <p class="papier">Prototype pédagogique, non validé pour un usage médical. Un score bas n'exclut pas un cancer. La décision revient au médecin.</p>
+  </article>
+</div>
+{% endblock %}

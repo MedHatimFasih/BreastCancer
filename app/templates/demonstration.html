@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titre %}Démonstration{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='demonstration.js') }}" defer></script>{% endblock %}
+{% block contenu %}
+<div class="entete">
+  <h1>Démonstration</h1>
+  <p class="intro">Six tumeurs dont le vrai diagnostic est connu, et que le modèle n'a jamais vues pendant son entraînement.</p>
+</div>
+<noscript><p class="erreur">Activez JavaScript pour voir la démonstration.</p></noscript>
+<p id="erreur" class="erreur" role="alert"></p>
+
+<div id="espace" class="analyse" hidden>
+  <div class="colonne">
+    <nav class="liste" aria-label="Tumeurs d'exemple"><div id="groupes"></div></nav>
+    <form id="simulation" class="carte">
+      <h2>Simulation</h2>
+      <p class="legende">Changez ces 5 mesures. Les 25 autres restent fixes : la tumeur obtenue n'est donc pas toujours réaliste.</p>
+      <p id="direct"><span class="pastille" aria-hidden="true"></span><strong></strong></p>
+      {% for c in curseurs %}
+      <label>
+        <span>{{ c.nom }}</span><output></output>
+        <input type="range" name="{{ c.mesure }}" min="{{ c.min }}" max="{{ c.max }}" step="any">
+      </label>
+      {% endfor %}
+      <button class="bouton" type="reset">Revenir à la vraie tumeur</button>
+    </form>
+  </div>
+  <article id="fiche" class="carte fiche">
+    {% include "_fiche.html" %}
+  </article>
+</div>
+{% endblock %}
