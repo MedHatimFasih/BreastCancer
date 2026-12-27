@@ -45,7 +45,50 @@ function montrer(liste, premier, resume) {
   $("#espace").hidden = false;
   document.body.classList.add("importe");
   choisir(premier);
+  if (!enregistrer()) $("#resume").textContent += ". Trop de cas pour être gardés : ils seront perdus si vous quittez cette page.";
 }
+
+/* ---------- Cas gardés jusqu'à la fermeture de l'onglet ---------- */
+
+const CLE = "cas";
+let garde = false; // les cas affichés sont-ils dans sessionStorage ?
+
+/** Garde les cas pour les retrouver après un changement de page. Renvoie false s'ils ne tiennent pas. */
+function enregistrer() {
+  try {
+    sessionStorage.removeItem(CLE); // en cas d'échec, ne pas laisser d'anciens cas
+    garde = false;
+    if (!cas.length) return true;
+    const contenu = { cas, choisi: cas.indexOf(choisi), resume: $("#resume").textContent };
+    // Le bouton et le dessin sont recréés à l'affichage
+    sessionStorage.setItem(CLE, JSON.stringify(contenu, (cle, v) => (["bouton", "contour"].includes(cle) ? undefined : v)));
+    garde = true;
+  } catch { /* espace plein ou interdit par le navigateur */ }
+  return garde;
+}
+
+function restaurer() {
+  const contenu = JSON.parse(sessionStorage.getItem(CLE));
+  if (contenu) montrer(contenu.cas, contenu.cas[contenu.choisi], contenu.resume);
+}
+
+function effacer() {
+  cas = [];
+  location.reload(); // « pagehide » vide aussi sessionStorage
+}
+
+$("#effacer").addEventListener("click", () => {
+  if (confirm("Effacer tous les cas et leurs conclusions ?")) effacer();
+});
+
+addEventListener("pagehide", enregistrer);
+
+// Le bouton Retour peut réafficher une ancienne version de cette page
+addEventListener("pageshow", (evenement) => {
+  if (!evenement.persisted) return;
+  if (sessionStorage.getItem(CLE)) restaurer();
+  else if (garde) effacer(); // effacés entre-temps
+});
 
 const marquerConclu = (c) => c.bouton.classList.toggle("conclu", Boolean(c.conclusion.trim()));
 
@@ -129,8 +172,15 @@ addEventListener("beforeprint", () => {
 });
 addEventListener("afterprint", () => { document.title = titre; });
 
+// Changer de page dans l'application garde les cas ; fermer l'onglet les efface
+let interne = false;
+for (const lien of $$(".navigation a")) {
+  lien.addEventListener("click", (e) => { interne = !(e.ctrlKey || e.metaKey || e.shiftKey); });
+}
 addEventListener("beforeunload", (evenement) => {
-  if (travailPresent()) evenement.preventDefault();
+  const sansPerte = interne && enregistrer();
+  interne = false;
+  if (travailPresent() && !sansPerte) evenement.preventDefault();
 });
 
 /* ---------- Saisie à la main ---------- */
@@ -261,6 +311,7 @@ document.addEventListener("drop", (evenement) => {
     }
     const typique = Object.fromEntries(Object.entries(reference).map(([m, r]) => [m, r.benin_median]));
     $("#petit-noyau").setAttribute("d", trace(contour({ cas: "ouverture", groupe: "bas", mesures: typique }), 0.75));
+    restaurer();
   } catch (erreur) {
     signalerImport(erreur.message);
   }

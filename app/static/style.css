@@ -218,12 +218,12 @@ dialog footer .erreur { margin-right: auto; }
 @media (min-width: 901px) and (max-width: 1330px) {
   .espace { grid-template-columns: 210px minmax(0, 1fr) 290px; }
   .outils, .navigation { gap: 16px; }
+  .espace :is(.outils, .navigation) { flex-wrap: wrap; row-gap: 6px; }
   .espace .outils, .haut, .mesures { padding-inline: 24px; }
   #lignes { column-gap: 26px; }
   #lignes li { grid-template-columns: minmax(0, 1fr) 66px 78px; gap: 10px; }
 }
 @media (min-width: 901px) and (max-width: 1130px) {
-  .espace .outils { flex-wrap: wrap; row-gap: 6px; }
   #lignes { display: block; }
   #lignes li:nth-child(5) { border-bottom: 1px solid var(--trait); }
   .mesures header { flex-wrap: wrap; }

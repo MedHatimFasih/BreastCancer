@@ -13,7 +13,7 @@ Application web d'aide à la lecture des ponctions du sein. À partir de 30 mesu
 - **Démonstration** avec des tumeurs au diagnostic connu et une simulation
 - **Modes clair et sombre**, sur ordinateur et téléphone
 
-Les fichiers importés et les conclusions ne sont pas enregistrés.
+Les cas et les conclusions restent dans l'onglet du navigateur jusqu'à sa fermeture. Le bouton **Effacer** les supprime tout de suite.
 
 ## Installation
 

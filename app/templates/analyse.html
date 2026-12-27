@@ -19,7 +19,7 @@
     </div>
     <p class="erreur erreur-import" role="alert"></p>
     <p class="liens"><button class="lien saisir" type="button">Saisir un cas à la main</button><a href="{{ url_for('pages.fichier_exemple') }}">Télécharger un exemple</a></p>
-    <p class="note">N'utilisez pas de nom de patient. Rien n'est enregistré : imprimez ou exportez vos résultats avant de fermer la page.<br>Prototype pédagogique, non validé pour un usage médical.</p>
+    <p class="note">N'utilisez pas de nom de patient. Les cas restent sur cet ordinateur et s'effacent à la fermeture de l'onglet : imprimez ou exportez vos résultats avant.<br>Prototype pédagogique, non validé pour un usage médical.</p>
   </div>
 </main>
 
@@ -36,6 +36,7 @@
       <button class="lien importer" type="button">Importer</button>
       <button class="lien saisir" type="button">Nouveau cas</button>
       <button class="lien" id="exporter" data-decimale="{{ decimale }}" type="button">Exporter</button>
+      <button class="lien" id="effacer" type="button">Effacer</button>
       {% include "_navigation.html" %}
     </div>
     <p class="erreur erreur-import" role="alert"></p>
