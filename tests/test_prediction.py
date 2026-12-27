@@ -1,5 +1,6 @@
 import io
 import unittest
+from unittest.mock import patch
 
 import pandas as pd
 from sklearn.base import clone
@@ -42,7 +43,7 @@ class TestPrediction(unittest.TestCase):
 
     def test_csv(self):
         r = self.envoyer_csv((DONNEES / "X_test.csv").read_bytes())
-        self.assertEqual([c["cas"] for c in r.json], [str(i) for i in range(1, 115)])
+        self.assertEqual([c["cas"] for c in r.json], [f"sans n° {i}" for i in range(1, 115)])
         self.assertEqual(sum(c["score"] >= 0.5 for c in r.json), 41)
 
     def test_numeros_de_cas(self):
@@ -54,14 +55,22 @@ class TestPrediction(unittest.TestCase):
             self.assertNotIn("Secret", r.text)
             if statut == 200:
                 self.assertEqual([c["cas"] for c in r.json], numeros)
+                for colonne in ("Cas", "ID", " numero", "Numéro"):
+                    contenu = exemple.assign(**{colonne: numeros}).to_csv(index=False).encode()
+                    self.assertEqual([c["cas"] for c in self.envoyer_csv(contenu).json], numeros, colonne)
 
     def test_formats_csv(self):
         """Le fichier exemple et les exports d'Excel donnent les mêmes scores que le CSV anglais."""
         exemple = pd.DataFrame([e["mesures"] for e in self.exemples.values()]).assign(note="é")
         attendus = [c["score"] for c in self.envoyer_csv(exemple.to_csv(index=False).encode()).json]
         francais = exemple.to_csv(index=False, sep=";", decimal=",")
-        fichiers = (self.client.get("/exemple.csv").data, francais.encode("utf-8-sig"), francais.encode("cp1252"),
-                    exemple.to_csv(index=False, sep=";").encode())
+        fichiers = []
+        for decimale in ",.":
+            with patch("app.routes.DECIMALE", decimale):
+                fichiers.append(self.client.get("/exemple.csv").data)
+        self.assertNotEqual(*fichiers)
+        fichiers += (francais.encode("utf-8-sig"), francais.encode("cp1252"),
+                     exemple.to_csv(index=False, sep=";").encode())
         for contenu in fichiers:
             r = self.envoyer_csv(contenu)
             self.assertEqual(r.status_code, 200, r.text[:200])
@@ -70,10 +79,13 @@ class TestPrediction(unittest.TestCase):
 
     def test_erreur_indique_le_cas(self):
         lignes = [{"cas": f"P{i}", **self.mesures} for i in range(3)]
-        lignes[1]["mean_area"] = None
-        erreur = self.envoyer_csv(pd.DataFrame(lignes).to_csv(index=False).encode()).json["erreur"]
-        self.assertIn("cas P1 (mean_area)", erreur)
-        self.assertNotIn("P0", erreur)
+        for valeur in (None, "abc", "1 001,5"):
+            lignes[1]["mean_area"] = valeur
+            for format_csv in ({}, {"sep": ";", "decimal": ","}):
+                contenu = pd.DataFrame(lignes).to_csv(index=False, **format_csv).encode()
+                erreur = self.envoyer_csv(contenu).json["erreur"]
+                self.assertIn("cas P1 (mean_area)", erreur)
+                self.assertNotIn("P0", erreur)
 
     def test_mesures_a_verifier(self):
         """Des mesures impossibles ne doivent jamais arriver dans « score bas »."""

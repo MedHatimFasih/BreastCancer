@@ -23,7 +23,7 @@
       {% for c in curseurs %}
       <label>
         <span>{{ c.nom }}</span><output></output>
-        <input type="range" name="{{ c.mesure }}" min="{{ c.min }}" max="{{ c.max }}" step="any">
+        <input type="range" name="{{ c.mesure }}" min="{{ c.min }}" max="{{ c.max }}" step="any" aria-label="{{ c.nom }}">
       </label>
       {% endfor %}
       <button class="lien" type="reset">Remettre les vraies mesures</button>

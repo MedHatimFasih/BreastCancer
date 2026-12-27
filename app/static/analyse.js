@@ -139,10 +139,12 @@ const saisie = $("#saisie");
 const formulaire = $("form", saisie);
 const CORRIGE = ", mesures corrigées à la main"; // visible sur le compte rendu
 
+let envoi; // demande en cours, annulée si le formulaire est fermé
 let corrige; // cas dont on corrige les mesures, sinon nouvelle saisie
 
 /** Ouvre le formulaire, vide ou rempli avec les mesures du cas à corriger. */
 function ouvrirSaisie(c) {
+  envoi?.abort();
   // Une nouvelle saisie annulée garde ses valeurs ; une correction ne doit pas s'y mélanger
   if (c || corrige) formulaire.reset();
   corrige = c;
@@ -161,12 +163,16 @@ function ouvrirSaisie(c) {
 for (const bouton of $$(".saisir")) bouton.addEventListener("click", () => ouvrirSaisie());
 $("#corriger").addEventListener("click", () => ouvrirSaisie(choisi));
 $("#annuler").addEventListener("click", () => saisie.close());
+// « close » arrive en retard : ne pas annuler la demande d'un formulaire déjà rouvert
+saisie.addEventListener("close", () => { if (!saisie.open) envoi?.abort(); });
 
 formulaire.addEventListener("submit", async (evenement) => {
   evenement.preventDefault();
   const { cas: numero, ...textes } = Object.fromEntries(new FormData(formulaire));
   const mesures = Object.fromEntries(Object.entries(textes).map(([m, v]) => [m, Number(v.replace(",", "."))]));
   $("#erreur-saisie").textContent = "";
+  envoi = new AbortController();
+  const { signal } = envoi;
   $("[type=submit]", formulaire).disabled = true; // évite un double envoi
   try {
     if (!corrige && cas.some((c) => c.cas === numero.trim())) throw new Error(`Le cas ${numero.trim()} est déjà dans la liste.`);
@@ -175,9 +181,11 @@ formulaire.addEventListener("submit", async (evenement) => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ cas: numero, ...mesures }),
+        signal,
       }),
       chargerReference(),
     ]);
+    signal.throwIfAborted();
     const nouveau = nouveauCas(resultat, corrige ? `${corrige.origine.replace(CORRIGE, "")}${CORRIGE}` : "saisie à la main", true);
     if (corrige) nouveau.conclusion = corrige.conclusion;
     const liste = corrige ? cas.map((c) => (c === corrige ? nouveau : c)) : [...cas, nouveau];
@@ -186,7 +194,7 @@ formulaire.addEventListener("submit", async (evenement) => {
     formulaire.reset();
     saisie.close();
   } catch (erreur) {
-    $("#erreur-saisie").textContent = erreur.message;
+    if (!signal.aborted) $("#erreur-saisie").textContent = erreur.message;
   } finally {
     $("[type=submit]", formulaire).disabled = false;
   }
@@ -206,14 +214,15 @@ function caseCsv(texte) {
   return `"${sur.replaceAll('"', '""')}"`;
 }
 
-$("#exporter").addEventListener("click", () => {
+$("#exporter").addEventListener("click", (evenement) => {
+  const { decimale } = evenement.currentTarget.dataset; // celle de l'ordinateur, comme Excel
   const lignes = [["Cas", "Groupe", "Score sur 100", "Conclusion du médecin"]];
   for (const c of cas) {
-    const score = c.groupe === "verifier" ? "" : (c.score * 100).toFixed(1).replace(".", ",");
+    const score = c.groupe === "verifier" ? "" : (c.score * 100).toFixed(1).replace(".", decimale);
     lignes.push([c.cas, GROUPES[c.groupe].nom, score, c.conclusion.trim()]);
   }
-  // Format d'Excel en français ; le premier caractère lui indique l'UTF-8
-  const csv = `\ufeff${lignes.map((l) => l.map(caseCsv).join(";")).join("\r\n")}\r\n`;
+  // Le premier caractère indique l'UTF-8 à Excel
+  const csv = `\ufeff${lignes.map((l) => l.map(caseCsv).join(decimale === "," ? ";" : ",")).join("\r\n")}\r\n`;
   const adresse = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   creer("a", { href: adresse, download: `resultats-${new Date().toLocaleDateString("sv-SE")}.csv` }).click();
   setTimeout(() => URL.revokeObjectURL(adresse), 1000);

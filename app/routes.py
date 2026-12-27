@@ -1,3 +1,5 @@
+import locale
+
 import pandas as pd
 from flask import Blueprint, Response, jsonify, render_template, request
 
@@ -9,9 +11,22 @@ from app.prediction import (
 pages = Blueprint("pages", __name__)
 
 
+def decimale_du_pc():
+    """« , » ou « . » selon la région de l'ordinateur : Excel lit les CSV avec ce réglage."""
+    # shortcut: région du serveur, à demander au navigateur si l'application est mise en ligne
+    locale.setlocale(locale.LC_NUMERIC, "")
+    try:
+        return locale.localeconv()["decimal_point"]
+    finally:
+        locale.setlocale(locale.LC_NUMERIC, "C")
+
+
+DECIMALE = decimale_du_pc()
+
+
 @pages.get("/")
 def analyse():
-    return render_template("analyse.html", mesures=MESURES_DE_BASE, formes=FORMES)
+    return render_template("analyse.html", decimale=DECIMALE, mesures=MESURES_DE_BASE, formes=FORMES)
 
 
 @pages.get("/demonstration")
@@ -28,9 +43,9 @@ def a_propos():
 @pages.get("/exemple.csv")
 def fichier_exemple():
     lignes = [{"cas": f"demo-{e['id']}", **e["mesures"]} for e in exemples()]
-    # Format d'Excel en français ; le BOM lui indique l'UTF-8
+    # Le BOM indique l'UTF-8 à Excel
     return Response(
-        "\ufeff" + pd.DataFrame(lignes).to_csv(index=False, sep=";", decimal=","),
+        "\ufeff" + pd.DataFrame(lignes).to_csv(index=False, sep=";" if DECIMALE == "," else ",", decimal=DECIMALE),
         mimetype="text/csv",
         headers={"Content-Disposition": "attachment; filename=exemple.csv"},
     )

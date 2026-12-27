@@ -25,6 +25,9 @@ MESURES_SIMULATION = [
 SCORE_BAS, SCORE_ELEVE = 0.3, 0.7
 
 
+NOMS_NUMERO = ("cas", "id", "numero", "numéro", "n°")  # sans tenir compte des majuscules
+
+
 class DonneesInvalides(ValueError):
     pass
 
@@ -49,15 +52,14 @@ def lire_csv(contenu):
     entete = texte.partition("\n")[0]
     francais = entete.count(";") > entete.count(",")
     try:
-        return pd.read_csv(
-            io.StringIO(texte),
-            sep=";" if francais else ",",
-            decimal="," if francais else ".",
-            index_col=False,
-            dtype={"cas": str, "id": str},
-        )
+        # Tout en texte : garde les numéros comme 007 et laisse valider() repérer chaque case fautive
+        tableau = pd.read_csv(io.StringIO(texte), sep=";" if francais else ",", index_col=False, dtype=str)
     except ValueError:
         raise DonneesInvalides("Fichier illisible : envoyez un fichier CSV.")
+    if francais:
+        for m in tableau.columns.intersection(MESURES):
+            tableau[m] = tableau[m].str.replace(",", ".")
+    return tableau
 
 
 def valider(tableau, numeros):
@@ -85,10 +87,10 @@ def valider(tableau, numeros):
 
 
 def numeros_de_cas(tableau):
-    """Colonne « cas » ou « id » du fichier, sinon le numéro de ligne."""
-    colonne = next((c for c in ("cas", "id") if c in tableau.columns), None)
+    """Numéros du fichier. Sans colonne reconnue, un nom qu'on ne peut pas prendre pour un vrai numéro."""
+    colonne = next((c for nom in NOMS_NUMERO for c in tableau.columns if c.strip().lower() == nom), None)
     if colonne is None:
-        return [str(i) for i in range(1, len(tableau) + 1)]
+        return [f"sans n° {i}" for i in range(1, len(tableau) + 1)]
     numeros = tableau[colonne].fillna("").astype(str).str.strip()
     if (numeros == "").any():
         raise DonneesInvalides(f"Numéro de cas vide dans la colonne « {colonne} ».")
