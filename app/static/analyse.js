@@ -54,11 +54,19 @@ function ouvrir(c) {
   montrerFiche();
 }
 
+/** Affiche un message d'attente et bloque la page : une conclusion écrite pendant l'import serait perdue. */
+function attendre(texte) {
+  $("#attente").textContent = texte;
+  for (const zone of ["#ouverture", "#espace"]) $(zone).inert = Boolean(texte);
+}
+
 async function importer(fichier) {
+  if ($("#attente").textContent) return; // un import est déjà en cours
   if (travailPresent() && !confirm("Vos conclusions et les cas saisis ou corrigés à la main seront effacés. Importer un autre fichier ?")) return;
   signalerImport("");
   try {
     if (fichier.size > 1024 * 1024) throw new Error("Fichier trop grand : 1 Mo maximum.");
+    attendre(`Analyse de ${fichier.name} en cours…`);
     const corps = new FormData();
     corps.append("fichier", fichier);
     const [resultats] = await Promise.all([
@@ -71,6 +79,8 @@ async function importer(fichier) {
   } catch (erreur) {
     // Les cas déjà affichés restent : seul le nouveau fichier est refusé
     signalerImport(`${fichier.name} : ${erreur.message}`);
+  } finally {
+    attendre("");
   }
 }
 

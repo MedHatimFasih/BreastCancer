@@ -56,6 +56,9 @@ code { font: .92em Consolas, ui-monospace, monospace; color: var(--gris); }
 .bouton:hover { background: #0077ed; }
 .bouton:disabled { opacity: .5; }
 
+#attente { position: fixed; bottom: 28px; left: 50%; z-index: 4; max-width: calc(100vw - 32px); padding: 12px 22px; border-radius: 22px; background: var(--texte); color: var(--fond); font-weight: 500; overflow-wrap: anywhere; transform: translateX(-50%); }
+#attente:empty { padding: 0; }
+
 /* ---------- Barre d'outils ---------- */
 
 .outils { display: flex; align-items: center; gap: 22px; padding: 14px 36px; }

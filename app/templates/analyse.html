@@ -3,6 +3,7 @@
 {% block scripts %}<script src="{{ url_for('static', filename='analyse.js') }}" defer></script>{% endblock %}
 {% block contenu %}
 <input id="fichier" type="file" accept=".csv,text/csv" hidden>
+<p id="attente" role="status"></p>
 
 <main id="ouverture" class="page">
   <div class="outils">{% include "_navigation.html" %}</div>
