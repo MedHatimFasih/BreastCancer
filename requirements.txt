@@ -1,0 +1,12 @@
+# Application
+Flask==2.3.3
+joblib==1.5.3
+pandas==2.3.3
+# Même version que celle qui a créé modele_final.joblib
+scikit-learn==1.9.0
+xgboost==3.2.0
+
+# Notebooks
+matplotlib
+seaborn
+notebook

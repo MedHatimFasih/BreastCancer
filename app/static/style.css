@@ -1,0 +1,19 @@
+:root {
+  color-scheme: light dark;
+  --fond: light-dark(#f6f8f8, #11191c);
+  --carte: light-dark(#ffffff, #1b272b);
+  --texte: light-dark(#1d2b30, #e8efef);
+}
+
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+nav, main, footer { max-width: 1000px; margin: auto; padding: 1rem; }
+nav { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+a { color: inherit; }
+section { background: var(--carte); border-radius: 1rem; padding: 1.5rem; margin-bottom: 1rem; }
