@@ -1,15 +1,15 @@
 import pandas as pd
 from flask import Blueprint, Response, jsonify, render_template, request
 
-from app.mesures import MESURES_DE_BASE
-from app.prediction import DonneesInvalides, curseurs, exemples, fiabilite, predire, reference
+from app.mesures import FORMES, MESURES_DE_BASE
+from app.prediction import DonneesInvalides, curseurs, exemples, fiabilite, lire_csv, predire, reference
 
 pages = Blueprint("pages", __name__)
 
 
 @pages.get("/")
 def analyse():
-    return render_template("analyse.html")
+    return render_template("analyse.html", mesures=MESURES_DE_BASE, formes=FORMES)
 
 
 @pages.get("/demonstration")
@@ -25,8 +25,9 @@ def a_propos():
 @pages.get("/exemple.csv")
 def fichier_exemple():
     lignes = [{"cas": f"demo-{e['id']}", **e["mesures"]} for e in exemples()]
+    # Format d'Excel en français ; le BOM lui indique l'UTF-8
     return Response(
-        pd.DataFrame(lignes).to_csv(index=False),
+        "\ufeff" + pd.DataFrame(lignes).to_csv(index=False, sep=";", decimal=","),
         mimetype="text/csv",
         headers={"Content-Disposition": "attachment; filename=exemple.csv"},
     )
@@ -55,11 +56,7 @@ def api_predire_csv():
     fichier = request.files.get("fichier")
     if fichier is None:
         raise DonneesInvalides("Aucun fichier reçu.")
-    try:
-        tableau = pd.read_csv(fichier, index_col=False, dtype={"cas": str, "id": str})
-    except ValueError:
-        raise DonneesInvalides("Fichier illisible : envoyez un CSV avec des virgules comme séparateur.")
-    return jsonify(predire(tableau))
+    return jsonify(predire(lire_csv(fichier.read())))
 
 
 @pages.errorhandler(DonneesInvalides)

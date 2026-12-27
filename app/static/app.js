@@ -7,6 +7,7 @@ const nombre = (valeur, options) => valeur.toLocaleString("fr-FR", options);
 const mesure = (valeur) => nombre(valeur, { minimumSignificantDigits: 3, maximumSignificantDigits: 3 });
 
 const GROUPES = {
+  verifier: { nom: "Mesures à vérifier", explication: "Au moins une mesure semble mal saisie. Le score n'est pas affiché, car il n'aurait pas de sens." },
   eleve: { nom: "Score élevé", explication: "Ce cas ressemble aux tumeurs malignes connues." },
   revoir: { nom: "À revoir", explication: "Le modèle ne tranche pas : ce cas demande une attention particulière." },
   bas: { nom: "Score bas", explication: "Ce cas ressemble aux tumeurs bénignes connues. Un score bas n'exclut pas un cancer." },
@@ -19,7 +20,8 @@ function creer(balise, proprietes = {}, ...enfants) {
   return element;
 }
 
-function afficherScore(score) {
+function afficherScore({ score, groupe }) {
+  if (groupe === "verifier") return "–";
   const s = score * 100;
   // Un score arrondi à 0 ou 100 n'est jamais une certitude
   if (s > 99.9) return "> 99,9";
@@ -67,7 +69,7 @@ function afficherListe(cas, choisir) {
       creer("h2", {}, creer("span", { className: "pastille" }), `${nom} (${membres.length})`),
       creer("ul", {}, ...membres.map((c) => {
         const bouton = creer("button", { type: "button", onclick: () => choisir(c) },
-          creer("strong", {}, c.nom), creer("span", {}, afficherScore(c.score)));
+          creer("strong", {}, c.nom), creer("span", {}, afficherScore(c)));
         c.bouton = bouton;
         return creer("li", {}, bouton);
       })));
@@ -93,12 +95,14 @@ function afficherFiche(resultat, { nom, explication, garderMesure = false }) {
   casAffiche = resultat;
   const fiche = $("#fiche");
   const groupe = GROUPES[resultat.groupe];
-  const score = afficherScore(resultat.score);
+  const score = afficherScore(resultat);
 
   fiche.classList.remove(...Object.keys(GROUPES));
   fiche.classList.add(resultat.groupe);
-  $(".jauge .valeur").style.setProperty("--p", resultat.score * 100);
-  $(".jauge svg").setAttribute("aria-label", `Score du modèle : ${score} sur 100`);
+  const fiable = resultat.groupe !== "verifier";
+  $(".influences").hidden = !fiable;
+  $(".jauge .valeur").style.setProperty("--p", fiable ? resultat.score * 100 : 0);
+  $(".jauge svg").setAttribute("aria-label", fiable ? `Score du modèle : ${score} sur 100` : "Score non affiché");
   $(".score").textContent = score;
   $(".numero").textContent = nom;
   $(".nom-groupe").textContent = groupe.nom;
@@ -122,16 +126,23 @@ function afficherFiche(resultat, { nom, explication, garderMesure = false }) {
     choix.append(...Object.entries(reference).map(([m, { nom: libelle }]) => new Option(libelle, m)));
     choix.addEventListener("change", afficherPosition);
   }
-  if (!garderMesure) choix.value = resultat.influences[0].mesure;
+  if (!garderMesure) choix.value = resultat.a_verifier[0] ?? resultat.influences[0].mesure;
   afficherPosition();
 
   const inconnues = Object.entries(reference).filter(([m, { benin, malin }]) => {
     const connues = [...benin, ...malin];
     return resultat.mesures[m] < Math.min(...connues) || resultat.mesures[m] > Math.max(...connues);
   }).map(([, { nom: libelle }]) => libelle);
-  $(".alerte").textContent = inconnues.length
-    ? `Attention, valeurs jamais vues par le modèle : ${inconnues.join(", ")}. Vérifiez les mesures, le score est moins fiable.`
-    : "";
+  const suspectes = resultat.a_verifier.map((m) => `${reference[m].nom} : ${mesure(resultat.mesures[m])}`);
+  if (!fiable) $(".alerte").textContent = `À corriger : ${resumer(suspectes)}.`;
+  else if (inconnues.length) $(".alerte").textContent = `Valeurs jamais vues par le modèle : ${resumer(inconnues)}. Le score est moins fiable.`;
+  else $(".alerte").textContent = "";
+}
+
+/** Les 5 premiers éléments, puis le nombre restant. */
+function resumer(textes) {
+  const suite = textes.length > 5 ? ` et ${textes.length - 5} autres` : "";
+  return textes.slice(0, 5).join(", ") + suite;
 }
 
 const TRANCHES = 24;

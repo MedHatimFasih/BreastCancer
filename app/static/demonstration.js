@@ -22,7 +22,7 @@ function bilan({ vrai_diagnostic: vrai, groupe }) {
 function afficher(resultat, options) {
   afficherFiche(resultat, options);
   $("#direct").className = resultat.groupe;
-  $("#direct strong").textContent = `${GROUPES[resultat.groupe].nom} : ${afficherScore(resultat.score)}`;
+  $("#direct strong").textContent = `${GROUPES[resultat.groupe].nom} : ${afficherScore(resultat)}`;
 }
 
 const afficherValeur = (curseur) => {

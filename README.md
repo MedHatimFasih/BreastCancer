@@ -4,10 +4,12 @@ Application web d'aide à la lecture des ponctions du sein. À partir de 30 mesu
 
 ## Fonctionnalités
 
-- **Import** d'un fichier CSV contenant un ou plusieurs cas
-- **Tri des cas** en trois groupes : score élevé, à revoir, score bas
+- **Import** d'un fichier CSV, y compris exporté d'Excel, ou **saisie** d'un cas à la main
+- **Tri des cas** par score : élevé, à revoir, bas, avec une recherche par numéro
+- **Contrôle des mesures** : un cas mal saisi est signalé au lieu de recevoir un score
 - **Explication** de chaque score : les mesures les plus influentes et la position du cas parmi les tumeurs connues
 - **Conclusion du médecin** et compte rendu à imprimer ou à enregistrer en PDF
+- **Export** des scores et des conclusions en CSV
 - **Démonstration** avec des tumeurs au diagnostic connu et une simulation
 
 Les fichiers importés et les conclusions ne sont pas enregistrés.
@@ -27,9 +29,9 @@ Puis ouvrir http://127.0.0.1:5000.
 ## Utilisation
 
 1. Télécharger le fichier exemple depuis la page **Analyse** pour voir le format attendu.
-2. Importer un fichier CSV : une ligne par cas, sans nom de patient.
+2. Importer un fichier CSV (une ligne par cas) ou saisir un cas, sans nom de patient.
 3. Ouvrir un cas, lire son score et son explication.
-4. Écrire une conclusion et imprimer le compte rendu.
+4. Écrire une conclusion, puis imprimer le compte rendu ou exporter les résultats.
 
 ## Technologies
 

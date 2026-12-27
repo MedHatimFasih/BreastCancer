@@ -1,3 +1,4 @@
+import io
 from pathlib import Path
 
 import joblib
@@ -28,7 +29,38 @@ class DonneesInvalides(ValueError):
     pass
 
 
-def valider(tableau):
+def lire(partie):
+    """Mesures et diagnostics (1 = malin) de « train » ou « test »."""
+    return pd.read_csv(DONNEES / f"X_{partie}.csv"), pd.read_csv(DONNEES / f"y_{partie}.csv")["diagnosis"]
+
+
+# Au-delà du double (ou en dessous de la moitié) des valeurs connues, une mesure est jugée
+# mal saisie : le score n'aurait pas de sens.
+_connues = lire("train")[0]
+MINIMUM, MAXIMUM = _connues.min() / 2, _connues.max() * 2
+
+
+def lire_csv(contenu):
+    """Lit un CSV anglais (virgules) ou exporté d'Excel en français (points-virgules)."""
+    try:
+        texte = contenu.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        texte = contenu.decode("cp1252", errors="replace")
+    entete = texte.partition("\n")[0]
+    francais = entete.count(";") > entete.count(",")
+    try:
+        return pd.read_csv(
+            io.StringIO(texte),
+            sep=";" if francais else ",",
+            decimal="," if francais else ".",
+            index_col=False,
+            dtype={"cas": str, "id": str},
+        )
+    except ValueError:
+        raise DonneesInvalides("Fichier illisible : envoyez un fichier CSV.")
+
+
+def valider(tableau, numeros):
     """Renvoie les 30 mesures en nombres, ou lève DonneesInvalides."""
     if tableau.empty:
         raise DonneesInvalides("Aucune tumeur à analyser.")
@@ -41,9 +73,14 @@ def valider(tableau):
 
     # Passer par du texte transforme toute valeur non numérique (liste, booléen, vide) en NaN
     X = tableau[MESURES].astype(str).apply(pd.to_numeric, errors="coerce")
-    incorrectes = [m for m in MESURES if not (np.isfinite(X[m]) & (X[m] >= 0)).all()]
-    if incorrectes:
-        raise DonneesInvalides(f"Valeurs vides, négatives ou non numériques : {', '.join(incorrectes)}")
+    correctes = (np.isfinite(X) & (X >= 0)).to_numpy()
+    fautifs = [
+        f"cas {numeros[i]} ({', '.join(X.columns[~correctes[i]])})"
+        for i in np.flatnonzero(~correctes.all(axis=1))
+    ]
+    if fautifs:
+        suite = f" et {len(fautifs) - 5} autres cas" if len(fautifs) > 5 else ""
+        raise DonneesInvalides(f"Valeurs vides, négatives ou non numériques : {', '.join(fautifs[:5])}{suite}")
     return X
 
 
@@ -68,11 +105,13 @@ def groupe(score):
 
 
 def predire(tableau):
-    X = valider(tableau)
     numeros = numeros_de_cas(tableau)
+    X = valider(tableau, numeros)
     scores = MODELE.predict_proba(X)[:, 1]
     # Effet de chaque mesure par rapport à une tumeur moyenne : > 0 pousse vers malin
     effets = MODELE["scaler"].transform(X) * MODELE["modele"].coef_[0]
+
+    suspectes = ((X < MINIMUM) | (X > MAXIMUM)).to_numpy()
 
     resultats = []
     for i, score in enumerate(scores):
@@ -80,7 +119,8 @@ def predire(tableau):
         resultats.append({
             "cas": numeros[i],
             "score": float(score),
-            "groupe": groupe(score),
+            "groupe": "verifier" if suspectes[i].any() else groupe(score),
+            "a_verifier": X.columns[suspectes[i]].tolist(),
             "mesures": X.iloc[i].to_dict(),
             "influences": [
                 {"mesure": MESURES[j], "nom": nom_lisible(MESURES[j]), "effet": float(effets[i, j])}
@@ -88,11 +128,6 @@ def predire(tableau):
             ],
         })
     return resultats
-
-
-def lire(partie):
-    """Mesures et diagnostics (1 = malin) de « train » ou « test »."""
-    return pd.read_csv(DONNEES / f"X_{partie}.csv"), pd.read_csv(DONNEES / f"y_{partie}.csv")["diagnosis"]
 
 
 def exemples():
@@ -124,7 +159,7 @@ def reference():
 def fiabilite():
     """Nombre de tumeurs de test par groupe de score et vrai diagnostic."""
     X, y = lire("test")
-    groupes = pd.Series([groupe(s) for s in MODELE.predict_proba(X)[:, 1]])
+    groupes = pd.Series([cas["groupe"] for cas in predire(X)])
     return {
         g: {"benin": int(((groupes == g) & (y == 0)).sum()), "malin": int(((groupes == g) & (y == 1)).sum())}
         for g in ("eleve", "revoir", "bas")

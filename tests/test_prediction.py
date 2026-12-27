@@ -46,7 +46,7 @@ class TestPrediction(unittest.TestCase):
         self.assertEqual(sum(c["score"] >= 0.5 for c in r.json), 41)
 
     def test_numeros_de_cas(self):
-        exemple = pd.read_csv(io.StringIO(self.client.get("/exemple.csv").text), dtype=str)
+        exemple = pd.DataFrame([e["mesures"] for e in self.exemples.values()])
         exemple["patient"] = "Nom Secret"
         for numeros, statut in ((["007", "A 2", "3", "4", "5", "6"], 200), (["1"] * 6, 400), (["1", "", "3", "4", "5", "6"], 400)):
             r = self.envoyer_csv(exemple.assign(cas=numeros).to_csv(index=False).encode())
@@ -54,6 +54,38 @@ class TestPrediction(unittest.TestCase):
             self.assertNotIn("Secret", r.text)
             if statut == 200:
                 self.assertEqual([c["cas"] for c in r.json], numeros)
+
+    def test_formats_csv(self):
+        """Le fichier exemple et les exports d'Excel donnent les mêmes scores que le CSV anglais."""
+        exemple = pd.DataFrame([e["mesures"] for e in self.exemples.values()]).assign(note="é")
+        attendus = [c["score"] for c in self.envoyer_csv(exemple.to_csv(index=False).encode()).json]
+        francais = exemple.to_csv(index=False, sep=";", decimal=",")
+        fichiers = (self.client.get("/exemple.csv").data, francais.encode("utf-8-sig"), francais.encode("cp1252"),
+                    exemple.to_csv(index=False, sep=";").encode())
+        for contenu in fichiers:
+            r = self.envoyer_csv(contenu)
+            self.assertEqual(r.status_code, 200, r.text[:200])
+            for cas, attendu in zip(r.json, attendus, strict=True):
+                self.assertAlmostEqual(cas["score"], attendu)
+
+    def test_erreur_indique_le_cas(self):
+        lignes = [{"cas": f"P{i}", **self.mesures} for i in range(3)]
+        lignes[1]["mean_area"] = None
+        erreur = self.envoyer_csv(pd.DataFrame(lignes).to_csv(index=False).encode()).json["erreur"]
+        self.assertIn("cas P1 (mean_area)", erreur)
+        self.assertNotIn("P0", erreur)
+
+    def test_mesures_a_verifier(self):
+        """Des mesures impossibles ne doivent jamais arriver dans « score bas »."""
+        zeros = dict.fromkeys(self.mesures, 0)
+        dix_fois = {m: v * 10 for m, v in self.exemples[0]["mesures"].items()}
+        for mesures in (zeros, dix_fois, {**self.mesures, "mean_radius": 900}):
+            r = self.client.post("/api/predire", json=mesures).json
+            self.assertEqual(r["groupe"], "verifier")
+            self.assertIn("mean_radius", r["a_verifier"])
+        # Aucune vraie tumeur du test n'est écartée à tort
+        r = self.envoyer_csv((DONNEES / "X_test.csv").read_bytes()).json
+        self.assertFalse([c["cas"] for c in r if c["a_verifier"]])
 
     def test_zone_a_revoir(self):
         """La zone 30-70 doit réduire les cancers classés trop bas, sans signaler trop de cas."""
