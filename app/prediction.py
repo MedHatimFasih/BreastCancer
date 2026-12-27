@@ -1,8 +1,11 @@
+import json
 from pathlib import Path
 
 import joblib
 import numpy as np
 import pandas as pd
+
+from app.mesures import nom_lisible
 
 RACINE = Path(__file__).resolve().parent.parent
 MODELE = joblib.load(RACINE / "models" / "modele_final.joblib")
@@ -46,7 +49,12 @@ def predire(tableau):
             "diagnostic": "Malin" if probabilite >= 0.5 else "Bénin",
             "probabilite_malin": float(probabilite),
             "influences": [
-                {"mesure": MESURES[j], "valeur": float(X.iat[i, j]), "effet": float(effets[i, j])}
+                {
+                    "mesure": MESURES[j],
+                    "nom": nom_lisible(MESURES[j]),
+                    "valeur": float(X.iat[i, j]),
+                    "effet": float(effets[i, j]),
+                }
                 for j in principales
             ],
         })
@@ -61,3 +69,9 @@ def exemples():
         {"id": i, "vrai_diagnostic": "Malin" if y[i] else "Bénin", "mesures": X.loc[i].to_dict()}
         for i in LIGNES_EXEMPLES
     ]
+
+
+def comparaison():
+    """Résultats des 6 modèles, créés par 03_comparaison.ipynb."""
+    chemin = RACINE / "data" / "processed" / "comparaison.json"
+    return json.loads(chemin.read_text(encoding="utf-8"))

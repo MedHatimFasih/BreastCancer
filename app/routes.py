@@ -1,14 +1,25 @@
 import pandas as pd
 from flask import Blueprint, jsonify, render_template, request
 
-from app.prediction import DonneesInvalides, exemples, predire
+from app.mesures import MESURES_DE_BASE
+from app.prediction import DonneesInvalides, comparaison, exemples, predire
 
 pages = Blueprint("pages", __name__)
 
 
 @pages.get("/")
 def accueil():
-    return render_template("index.html")
+    tumeurs = exemples()
+    numero = request.args.get("tumeur", type=int)
+    choisie = next((t for t in tumeurs if t["id"] == numero), tumeurs[0])
+    return render_template(
+        "index.html",
+        tumeurs=tumeurs,
+        choisie=choisie,
+        resultat=predire(pd.DataFrame([choisie["mesures"]]))[0],
+        modeles=comparaison(),
+        mesures=MESURES_DE_BASE,
+    )
 
 
 @pages.get("/api/exemples")

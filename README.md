@@ -24,6 +24,7 @@ Projet de machine learning : prédire si une tumeur est **bénigne (0)** ou **ma
 │   ├── __init__.py             création de l'application
 │   ├── routes.py               adresses (URL)
 │   ├── prediction.py           vérification des mesures et appel du modèle
+│   ├── mesures.py              noms des mesures en français
 │   ├── templates/              pages HTML
 │   └── static/                 CSS et JavaScript
 ├── tests/                      tests des données, des modèles et de l'application
@@ -67,7 +68,9 @@ Relancer `02_modelisation.ipynb` remplace `models/modele_final.joblib` : lancer 
 - [x] Comparaison des 6 modèles
 - [x] Architecture du projet
 - [x] Prédiction (`app/prediction.py`)
-- [ ] Design, interactions et graphiques
+- [x] Design
+- [ ] Interactions
+- [ ] Graphiques
 
 ## Travailler en équipe
 
