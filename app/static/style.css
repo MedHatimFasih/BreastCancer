@@ -150,6 +150,7 @@ figcaption { color: var(--gris); font-size: 13px; line-height: 1.35; }
 .taille-benigne { fill: none; stroke: var(--gris); stroke-width: 1.5; stroke-dasharray: 1 6; stroke-linecap: round; }
 .taille-benigne.claire { stroke: #fff; }
 .verifier .taille-benigne.claire { stroke: var(--gris); }
+#numero { overflow-wrap: anywhere; }
 #score { font-size: 96px; font-weight: 600; font-family: -apple-system, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -.045em; line-height: 1; white-space: nowrap; }
 #groupe { margin: 4px 0; font-size: 28px; font-weight: 600; letter-spacing: -.015em; }
 :is(.eleve, .verifier) #groupe { color: var(--rouge); }

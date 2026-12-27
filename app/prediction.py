@@ -101,6 +101,7 @@ def numeros_de_cas(tableau):
 
 
 def groupe(score):
+    score = round(score, 3)  # comme le score affiché : 70,0 est toujours « élevé »
     if score >= SCORE_ELEVE:
         return "eleve"
     return "revoir" if score >= SCORE_BAS else "bas"

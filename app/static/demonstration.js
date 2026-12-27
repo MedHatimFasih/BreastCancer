@@ -66,6 +66,7 @@ simulation.addEventListener("submit", (evenement) => evenement.preventDefault())
     })));
     afficherListe(tumeurs, (t) => { choisir(t); montrerFiche(); });
     choisir(tumeurs[0]);
+    simulation.inert = false; // bloquée tant qu'aucune tumeur n'est chargée
   } catch (erreur) {
     $("#erreur").textContent = erreur.message;
   }

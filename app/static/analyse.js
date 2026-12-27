@@ -154,7 +154,7 @@ function ouvrirSaisie(c) {
   formulaire.elements.cas.readOnly = Boolean(c);
   if (c) {
     formulaire.elements.cas.value = c.cas;
-    for (const [m, v] of Object.entries(c.mesures)) formulaire.elements[m].value = String(v).replace(".", ",");
+    for (const [m, v] of Object.entries(c.mesures)) formulaire.elements[m].value = v.toLocaleString("fr-FR", { useGrouping: false, maximumFractionDigits: 20 });
   }
   saisie.showModal();
   if (c) formulaire.elements[c.a_verifier[0] ?? "mean_radius"].focus();
@@ -218,7 +218,7 @@ $("#exporter").addEventListener("click", (evenement) => {
   const { decimale } = evenement.currentTarget.dataset; // celle de l'ordinateur, comme Excel
   const lignes = [["Cas", "Groupe", "Score sur 100", "Conclusion du médecin"]];
   for (const c of cas) {
-    const score = c.groupe === "verifier" ? "" : (c.score * 100).toFixed(1).replace(".", decimale);
+    const score = c.groupe === "verifier" ? "" : afficherScore(c).replace(",", decimale);
     lignes.push([c.cas, GROUPES[c.groupe].nom, score, c.conclusion.trim()]);
   }
   // Le premier caractère indique l'UTF-8 à Excel

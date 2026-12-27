@@ -7,7 +7,7 @@ from sklearn.base import clone
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
 
 from app import create_app
-from app.prediction import DONNEES, MODELE, SCORE_BAS, SCORE_ELEVE, lire
+from app.prediction import DONNEES, MODELE, SCORE_BAS, SCORE_ELEVE, groupe, lire
 
 
 class TestPrediction(unittest.TestCase):
@@ -29,6 +29,10 @@ class TestPrediction(unittest.TestCase):
             self.assertEqual(len(r["influences"]), 5)
         # Dernier exemple : probabilité affichée dans 02_modelisation.ipynb
         self.assertAlmostEqual(r["score"], 0.216, places=3)
+
+    def test_groupe_suit_le_score_affiche(self):
+        for score, attendu in ((0.2994, "bas"), (0.29996, "revoir"), (0.6994, "revoir"), (0.69996, "eleve")):
+            self.assertEqual(groupe(score), attendu, score)
 
     def test_mesures_refusees(self):
         for valeur in (None, "", "abc", -1, [1], True, "inf"):
