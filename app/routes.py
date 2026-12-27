@@ -2,7 +2,7 @@ import pandas as pd
 from flask import Blueprint, jsonify, render_template, request
 
 from app.mesures import MESURES_DE_BASE
-from app.prediction import DonneesInvalides, comparaison, exemples, predire
+from app.prediction import DonneesInvalides, comparaison, curseurs, exemples, predire
 
 pages = Blueprint("pages", __name__)
 
@@ -17,6 +17,7 @@ def accueil():
         tumeurs=tumeurs,
         choisie=choisie,
         resultat=predire(pd.DataFrame([choisie["mesures"]]))[0],
+        curseurs=curseurs(),
         modeles=comparaison(),
         mesures=MESURES_DE_BASE,
     )

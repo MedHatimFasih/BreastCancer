@@ -69,7 +69,7 @@ Relancer `02_modelisation.ipynb` remplace `models/modele_final.joblib` : lancer 
 - [x] Architecture du projet
 - [x] Prédiction (`app/prediction.py`)
 - [x] Design
-- [ ] Interactions
+- [x] Interactions
 - [ ] Graphiques
 
 ## Travailler en équipe

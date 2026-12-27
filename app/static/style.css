@@ -11,6 +11,10 @@
   --rayon: 1.25rem;
 }
 
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+[hidden] { display: none !important; }
+
 @view-transition { navigation: auto; }
 
 * { box-sizing: border-box; }
@@ -54,7 +58,10 @@ h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); font-weight: 650; }
 .marque circle + circle { fill: var(--fond); }
 .barre nav { display: flex; gap: .25rem; }
 .barre nav a { padding: .6rem .8rem; border-radius: 99px; }
-.barre nav a:hover { background: var(--creux); }
+.barre nav a:hover, #theme:hover { background: var(--creux); }
+#theme { width: 2.75rem; padding: .7rem; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+#theme svg { display: block; fill: none; stroke: var(--encre); stroke-width: 2; }
+#theme path { fill: var(--encre); }
 
 main, footer { max-width: 74.5rem; margin: auto; padding-inline: 1.25rem; }
 section { padding-block: clamp(3rem, 7vw, 5.5rem); }
@@ -64,7 +71,7 @@ section { padding-block: clamp(3rem, 7vw, 5.5rem); }
 .bouton {
   display: inline-block; margin-top: 2rem; padding: .85rem 1.6rem;
   border-radius: 99px; background: var(--encre); color: var(--fond);
-  font-weight: 600; text-decoration: none; transition: translate .2s;
+  font: inherit; font-weight: 600; text-decoration: none; border: 0; cursor: pointer; transition: translate .2s;
 }
 .bouton:hover { translate: 0 -2px; }
 figure svg { width: 100%; overflow: visible; }
@@ -96,7 +103,7 @@ figcaption { margin-top: .5rem; text-align: center; font-size: .875rem; color: v
 .jauge svg { display: block; width: 100%; }
 .jauge path { fill: none; stroke-width: 16; }
 .jauge .fond { stroke: var(--creux); }
-.jauge .valeur { stroke: var(--couleur); stroke-dasharray: var(--p) 100; animation: remplir 1s cubic-bezier(.2, .8, .2, 1); }
+.jauge .valeur { stroke: var(--couleur); stroke-dasharray: var(--p) 100; transition: stroke-dasharray .4s, stroke .4s; animation: remplir 1s cubic-bezier(.2, .8, .2, 1); }
 .jauge .seuil { stroke: var(--encre); stroke-width: 2; }
 @keyframes remplir { from { stroke-dasharray: 0 100; } }
 .probabilite { margin-top: -3rem; font-size: 2.2rem; font-weight: 650; line-height: 1.2; }
@@ -113,12 +120,36 @@ figcaption { margin-top: .5rem; text-align: center; font-size: .875rem; color: v
 .axe span { grid-area: 1 / 2; }
 .axe span + span { justify-self: end; }
 .piste { position: relative; height: 1rem; background: linear-gradient(var(--encre-2), var(--encre-2)) center / 1px 100% no-repeat; }
-.barre-effet { position: absolute; inset-block: .125rem; left: 50%; width: var(--l); background: var(--couleur); border-radius: 0 4px 4px 0; }
+.barre-effet { position: absolute; inset-block: .125rem; left: 50%; width: var(--l); background: var(--couleur); border-radius: 0 4px 4px 0; transition: width .3s; }
 .benin .barre-effet { left: auto; right: 50%; border-radius: 4px 0 0 4px; }
 /* Une barre de la carte garde sa propre couleur, même si le résultat est de l'autre classe */
 .influences li.benin { --couleur: var(--benin); }
 .influences li.malin { --couleur: var(--malin); }
 .effet { text-align: right; font-variant-numeric: tabular-nums; }
+
+.erreur { color: light-dark(#a8321a, #ff9d85); font-weight: 600; }
+.erreur:not(:empty) { margin-top: 1rem; }
+
+.outils { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; margin-top: 1.25rem; }
+.outils > * { min-width: 0; padding: clamp(1.25rem, 3vw, 2rem); }
+.outils h3 { margin-bottom: .5rem; font-size: 1.4rem; }
+#simulation label { display: grid; grid-template-columns: 1fr auto; margin-top: 1.1rem; }
+#simulation output { font-weight: 650; font-variant-numeric: tabular-nums; }
+#simulation input { grid-column: 1 / -1; width: 100%; height: 2rem; margin: 0; accent-color: var(--encre); cursor: pointer; }
+
+#direct { display: flex; align-items: center; gap: .75rem; margin-top: 1rem; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+
+#depot { display: grid; justify-items: center; margin-top: 1.25rem; padding: 2.25rem 1rem; border: 2px dashed var(--trait); border-radius: var(--rayon); cursor: pointer; transition: background .2s; }
+#depot:hover, #depot.survol { background: var(--creux); }
+#depot:focus-within { outline: 3px solid var(--encre); outline-offset: 3px; }
+#depot span { color: var(--encre-2); }
+#fichier { position: absolute; opacity: 0; width: 1px; height: 1px; }
+#resume-csv { margin-block: 1.25rem .75rem; font-weight: 600; }
+.liste { max-height: 20rem; overflow: auto; border-top: 1px solid var(--trait); }
+.liste th, .liste td { padding: .55rem .5rem; }
+.liste thead th { position: sticky; top: 0; background: var(--carte); }
+.liste .pastille { display: inline-block; width: .7rem; height: .7rem; margin-right: .5rem; }
+.liste .malin .pastille { border-radius: 2px; }
 
 /* Modèles */
 .defilement { margin-block: 2rem 1rem; overflow-x: auto; }
@@ -141,12 +172,15 @@ footer { padding-block: 2rem 3rem; border-top: 1px solid var(--trait); color: va
 footer strong { color: var(--encre); }
 
 @media (max-width: 60rem) {
-  .analyse, .heros { grid-template-columns: 1fr; }
+  .analyse, .heros, .outils { grid-template-columns: 1fr; }
   .tumeurs { grid-template-columns: repeat(3, 1fr); }
 }
 
 @media (max-width: 40rem) {
   .marque { font-size: 0; }
+  .barre { gap: .25rem; }
+  .barre nav { gap: 0; }
+  .barre nav a { padding-inline: .55rem; }
   .chiffres { grid-template-columns: 1fr 1fr; }
   .tumeurs { grid-template-columns: 1fr 1fr; }
   .resultat { grid-template-columns: 1fr; }

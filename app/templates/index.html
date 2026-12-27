@@ -7,6 +7,11 @@
   <title>Classification des tumeurs du sein</title>
   <meta name="description" content="Classer une tumeur du sein comme bénigne ou maligne à partir de 30 mesures de noyaux cellulaires.">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script>
+    // Avant l'affichage, pour éviter un flash de l'autre thème
+    try { document.documentElement.dataset.theme = localStorage.getItem("theme") || ""; } catch {}
+  </script>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
 <body>
   <a class="evitement" href="#contenu">Aller au contenu</a>
@@ -20,6 +25,9 @@
       <a href="#prediction">Prédiction</a>
       <a href="#modeles">Modèles</a>
       <a href="#donnees">Données</a>
+      <button id="theme" type="button" aria-label="Changer de thème" title="Changer de thème" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z"/></svg>
+      </button>
     </nav>
   </header>
 
@@ -62,7 +70,7 @@
       <div class="analyse">
         <nav class="tumeurs" aria-label="Tumeurs d'exemple">
           {% for t in tumeurs %}
-          <a href="?tumeur={{ t.id }}#prediction" {% if t.id == choisie.id %}aria-current="true"{% endif %}>
+          <a href="?tumeur={{ t.id }}#prediction" data-id="{{ t.id }}" {% if t.id == choisie.id %}aria-current="true"{% endif %}>
             <strong>Tumeur {{ t.id }}</strong>
             <span>Rayon {{ nombre("%.1f", t.mesures.mean_radius) }}, texture {{ nombre("%.1f", t.mesures.mean_texture) }}</span>
           </a>
@@ -84,10 +92,10 @@
             <p class="legende">probabilité « malin », seuil à 50 %</p>
           </div>
 
-          <div class="verdict">
+          <div class="verdict" aria-live="polite">
             <p class="legende">Réponse du modèle</p>
-            <h3><span class="pastille" aria-hidden="true"></span>{{ resultat.diagnostic }}</h3>
-            <p>Vrai diagnostic : <strong>{{ choisie.vrai_diagnostic }}</strong>.
+            <h3><span class="pastille" aria-hidden="true"></span><span id="diagnostic">{{ resultat.diagnostic }}</span></h3>
+            <p id="contexte">Vrai diagnostic : <strong>{{ choisie.vrai_diagnostic }}</strong>.
               {% if choisie.vrai_diagnostic == resultat.diagnostic %}Le modèle a raison.
               {% else %}<strong>Le modèle se trompe : ce cancer n'est pas détecté.</strong>{% endif %}
             </p>
@@ -100,7 +108,7 @@
             <ul>
               {% for i in resultat.influences %}
               <li class="{{ 'malin' if i.effet > 0 else 'benin' }}">
-                <span>{{ i.nom }}</span>
+                <span class="nom">{{ i.nom }}</span>
                 <span class="piste"><span class="barre-effet" style="--l: {{ (i.effet | abs / maximum * 50) | round(1) }}%"></span></span>
                 <span class="effet">{{ nombre("%+.2f", i.effet) }}<span class="cache"> vers {{ 'malin' if i.effet > 0 else 'bénin' }}</span></span>
               </li>
@@ -109,6 +117,41 @@
             <p class="legende">Effet calculé par rapport à une tumeur moyenne.</p>
           </div>
         </article>
+      </div>
+      <p id="erreur-prediction" class="erreur" role="alert"></p>
+
+      <div class="outils" hidden>
+        <form id="simulation" class="carte">
+          <h3>Simulation</h3>
+          <p class="legende">Changez ces 5 mesures de la tumeur choisie. Les 25 autres restent fixes : la tumeur obtenue n'est donc pas toujours réaliste.</p>
+          <p id="direct"><span class="pastille" aria-hidden="true"></span><strong></strong></p>
+          {% for c in curseurs %}
+          <label>
+            <span>{{ c.nom }}</span><output></output>
+            <input type="range" name="{{ c.mesure }}" min="{{ c.min }}" max="{{ c.max }}" step="any">
+          </label>
+          {% endfor %}
+          <button class="bouton" type="reset">Revenir à la vraie tumeur</button>
+        </form>
+
+        <div class="carte">
+          <h3>Importer un CSV</h3>
+          <p class="legende">Une ligne par tumeur, avec les 30 mesures en colonnes. 1 Mo maximum. Le fichier n'est pas enregistré.</p>
+          <label id="depot">
+            <input id="fichier" type="file" accept=".csv,text/csv">
+            <strong>Choisir un fichier</strong><span>ou le déposer ici</span>
+          </label>
+          <p id="erreur-csv" class="erreur" role="alert"></p>
+          <div id="resultats-csv" hidden>
+            <p id="resume-csv" role="status"></p>
+            <div class="liste" tabindex="0" role="region" aria-label="Résultats du fichier">
+              <table>
+                <thead><tr><th scope="col">Tumeur</th><th scope="col">Réponse</th><th scope="col">Probabilité « malin »</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 

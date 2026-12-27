@@ -14,6 +14,10 @@ MESURES = list(MODELE.feature_names_in_)
 # Lignes du jeu de test : 2 bénignes, 2 malignes, 1 cas limite, 1 cancer raté par le modèle
 LIGNES_EXEMPLES = [0, 2, 1, 3, 112, 16]
 
+MESURES_SIMULATION = [
+    "worst_radius", "worst_texture", "worst_concave_points", "worst_symmetry", "worst_smoothness",
+]
+
 
 class DonneesInvalides(ValueError):
     pass
@@ -25,6 +29,8 @@ def valider(tableau):
         raise DonneesInvalides("Aucune tumeur à analyser.")
 
     absentes = [m for m in MESURES if m not in tableau.columns]
+    if len(absentes) == len(MESURES):
+        raise DonneesInvalides("Aucune mesure reconnue : la première ligne doit contenir leurs noms, comme mean_radius.")
     if absentes:
         raise DonneesInvalides(f"Mesures manquantes ({len(absentes)}) : {', '.join(absentes)}")
 
@@ -68,6 +74,16 @@ def exemples():
     return [
         {"id": i, "vrai_diagnostic": "Malin" if y[i] else "Bénin", "mesures": X.loc[i].to_dict()}
         for i in LIGNES_EXEMPLES
+    ]
+
+
+def curseurs():
+    """Mesures modifiables dans la simulation, avec leurs limites dans le dataset."""
+    dossier = RACINE / "data" / "processed"
+    X = pd.concat([pd.read_csv(dossier / f"X_{partie}.csv") for partie in ("train", "test")])
+    return [
+        {"mesure": m, "nom": nom_lisible(m), "min": float(X[m].min()), "max": float(X[m].max())}
+        for m in MESURES_SIMULATION
     ]
 
 
