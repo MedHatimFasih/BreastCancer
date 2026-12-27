@@ -64,13 +64,14 @@ async function importer(fichier) {
   if ($("#attente").textContent) return; // un import est déjà en cours
   if (travailPresent() && !confirm("Vos conclusions et les cas saisis ou corrigés à la main seront effacés. Importer un autre fichier ?")) return;
   signalerImport("");
+  const bouton = document.activeElement; // bloquer la page lui fait perdre le focus
   try {
     if (fichier.size > 1024 * 1024) throw new Error("Fichier trop grand : 1 Mo maximum.");
     attendre(`Analyse de ${fichier.name} en cours…`);
     const corps = new FormData();
     corps.append("fichier", fichier);
     const [resultats] = await Promise.all([
-      appeler("/api/predire-csv", { method: "POST", body: corps }),
+      appeler("/api/predire-csv", { method: "POST", body: corps, signal: AbortSignal.timeout(60000) }),
       chargerReference(),
     ]);
     const liste = resultats.map((r) => nouveauCas(r, `fichier ${fichier.name}`, false));
@@ -81,6 +82,7 @@ async function importer(fichier) {
     signalerImport(`${fichier.name} : ${erreur.message}`);
   } finally {
     attendre("");
+    bouton.focus();
   }
 }
 

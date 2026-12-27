@@ -134,7 +134,7 @@ thead th + th { text-align: right; }
 #liste .signal { justify-self: center; width: 26px; height: 26px; border-radius: 50%; background: var(--rouge); color: light-dark(#fff, #161617); font-weight: 700; line-height: 26px; text-align: center; }
 #liste :is(.eleve, .verifier) .valeur { color: var(--rouge); font-weight: 600; }
 #liste .revoir .valeur { color: var(--ambre); font-weight: 600; }
-#liste [aria-current] { background: var(--bouton); color: #fff; }
+#liste button[aria-current] { background: var(--bouton); color: #fff; }
 #liste [aria-current] :is(.nom, .valeur, .nom::after) { color: #fff; }
 #liste [aria-current] .nom::after { color: #fff; }
 #liste [aria-current] svg { fill: #fff; }
